@@ -1,0 +1,2906 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BendahariPro — Sistem Kewangan Persatuan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <!-- Firebase Compat SDK (aktif secara automatik apabila FIREBASE_CONFIG diisi) -->
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Montserrat', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root { --ink: #09090b; }
+    body {
+      font-family: 'Montserrat', system-ui, sans-serif;
+      background-color: #e9e9ec;
+      color: var(--ink);
+    }
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 14% 16%, rgba(9, 9, 11, 0.20) 0%, transparent 34%),
+        radial-gradient(circle at 86% 18%, rgba(39, 39, 42, 0.16) 0%, transparent 36%),
+        radial-gradient(circle at 76% 82%, rgba(9, 9, 11, 0.22) 0%, transparent 38%),
+        radial-gradient(circle at 22% 84%, rgba(82, 82, 91, 0.15) 0%, transparent 34%),
+        linear-gradient(145deg, #f5f5f7 0%, #e4e4e7 52%, #f4f4f5 100%);
+    }
+    .ambient-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image: radial-gradient(rgba(9, 9, 11, 0.09) 1px, transparent 1px);
+      background-size: 26px 26px;
+      mask-image: radial-gradient(circle at 50% 45%, black 35%, transparent 92%);
+      -webkit-mask-image: radial-gradient(circle at 50% 45%, black 35%, transparent 92%);
+    }
+    .glass-panel {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0.46) 100%);
+      backdrop-filter: blur(28px) saturate(140%);
+      -webkit-backdrop-filter: blur(28px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow:
+        0 20px 50px -14px rgba(0, 0, 0, 0.13),
+        0 6px 18px -6px rgba(0, 0, 0, 0.07),
+        inset 0 1px 1px rgba(255, 255, 255, 0.95),
+        inset 0 -1px 1px rgba(9, 9, 11, 0.04);
+    }
+    .glass-card-dark {
+      background: linear-gradient(135deg, rgba(24, 24, 27, 0.90) 0%, rgba(9, 9, 11, 0.80) 100%);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow:
+        0 24px 54px -14px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .glass-sidebar {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.46) 100%);
+      backdrop-filter: blur(32px);
+      -webkit-backdrop-filter: blur(32px);
+      border-right: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow: 10px 0 36px -12px rgba(0, 0, 0, 0.08);
+    }
+    .glass-header {
+      background: rgba(255, 255, 255, 0.56);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow: 0 8px 28px -10px rgba(0, 0, 0, 0.07);
+    }
+    .glass-modal {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(250, 250, 252, 0.82) 100%);
+      backdrop-filter: blur(32px);
+      -webkit-backdrop-filter: blur(32px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow:
+        0 32px 72px -12px rgba(0, 0, 0, 0.26),
+        inset 0 1px 1px rgba(255, 255, 255, 1);
+    }
+    .glass-input {
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(9, 9, 11, 0.12);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    .glass-input:focus {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: #09090b;
+      outline: none;
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .fab-record {
+      background: linear-gradient(135deg, rgba(24, 24, 27, 0.92) 0%, rgba(9, 9, 11, 0.86) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        0 18px 38px -8px rgba(0, 0, 0, 0.42),
+        0 4px 12px -2px rgba(0, 0, 0, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    .fab-record:hover {
+      transform: translate(-50%, -2px);
+      background: linear-gradient(135deg, rgba(9, 9, 11, 0.98) 0%, rgba(39, 39, 42, 0.95) 100%);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeUp 0.22s ease-out; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media print {
+      aside, header, .no-print, #mobile-nav, .ambient-bg, .ambient-grid, #btn-quick-tx, #screen-onboarding { display: none !important; }
+      main { padding: 0 !important; margin: 0 !important; }
+      .tab-panel { display: none !important; }
+      #panel-laporan { display: block !important; }
+      body { background: white !important; }
+      .glass-panel { background: white !important; box-shadow: none !important; border: 1px solid #d4d4d8 !important; }
+    }
+  </style>
+</head>
+<body class="text-zinc-950 antialiased selection:bg-zinc-900 selection:text-white">
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div class="ambient-grid" aria-hidden="true"></div>
+
+  <!-- ==================== SCREEN 0: CLEAN START ONBOARDING ==================== -->
+  <div id="screen-onboarding" class="min-h-screen flex flex-col justify-between p-4 sm:p-6">
+    <!-- Top bar: Brand + Language Switcher -->
+    <div class="max-w-5xl w-full mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-zinc-950 flex items-center justify-center text-white shadow-lg">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <span class="font-bold text-sm tracking-tight text-zinc-950 block leading-none">BendahariPro</span>
+          <span id="onb-sync-pill" class="text-[10px] font-medium text-zinc-500">Mod Lokal</span>
+        </div>
+      </div>
+      <div class="glass-pill rounded-full p-1 flex items-center gap-1">
+        <button type="button" data-lang="ms" class="onb-lang-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all">BM</button>
+        <button type="button" data-lang="en" class="onb-lang-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all">EN</button>
+        <button type="button" data-lang="id" class="onb-lang-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all">ID</button>
+        <button type="button" data-lang="zh" class="onb-lang-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all">中文</button>
+      </div>
+    </div>
+
+    <!-- Center Onboarding Glass Card -->
+    <div class="max-w-lg w-full mx-auto my-8 space-y-5">
+      <div class="text-center space-y-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-pill text-[11px] font-semibold text-zinc-700" data-i18n="onb_badge">Sistem Kewangan Persatuan</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-950" data-i18n="onb_title">Mula Ruang Persatuan Anda</h1>
+        <p class="text-xs sm:text-sm text-zinc-500 max-w-md mx-auto leading-relaxed" data-i18n="onb_sub">Cipta ruang kosong baru sebagai Bendahari untuk dapatkan Kod Jemputan, atau sertai persatuan sedia ada menggunakan kod.</p>
+      </div>
+
+      <div class="glass-panel rounded-3xl p-6 sm:p-7 space-y-5">
+        <!-- Mode Switcher: Create vs Join -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 bg-zinc-950/5 rounded-2xl">
+          <button type="button" id="onb-tab-create" class="py-2.5 rounded-xl text-xs font-bold transition-all bg-zinc-950 text-white shadow-sm" data-i18n="onb_tab_create">Cipta Persatuan (Admin)</button>
+          <button type="button" id="onb-tab-join" class="py-2.5 rounded-xl text-xs font-bold transition-all text-zinc-600 hover:text-zinc-950" data-i18n="onb_tab_join">Sertai Guna Kod (Exco)</button>
+        </div>
+
+        <!-- Form 1: Create New Clean Workspace -->
+        <form id="form-onb-create" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_org_name">Nama Persatuan *</label>
+              <input type="text" required id="onb-org-name" placeholder="Contoh: PMFIK" class="glass-input w-full px-3.5 py-2.5 text-sm rounded-2xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_session">Sesi Kewangan *</label>
+              <input type="text" required id="onb-session" value="2026/2027" class="glass-input w-full px-3.5 py-2.5 text-sm rounded-2xl" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="onb_lbl_admin_name">Nama Bendahari / Admin *</label>
+            <input type="text" required id="onb-admin-name" placeholder="Contoh: Faris Ramlan" class="glass-input w-full px-3.5 py-2.5 text-sm rounded-2xl" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_google_email">Emel Google *</label>
+              <input type="email" required id="onb-admin-email" placeholder="nama@gmail.com" class="glass-input w-full px-3.5 py-2.5 text-sm rounded-2xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_admin_pin">PIN Admin (4–6 digit) *</label>
+              <input type="password" inputmode="numeric" minlength="4" maxlength="6" required id="onb-admin-pin" placeholder="Contoh: 1234" class="glass-input w-full px-3.5 py-2.5 text-sm tracking-widest rounded-2xl" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+            <input type="checkbox" id="onb-load-sample" class="w-4 h-4 rounded accent-zinc-950" />
+            <span class="text-xs text-zinc-600" data-i18n="onb_sample_opt">Muatkan transaksi contoh (biarkan kosong untuk mula RM 0.00)</span>
+          </label>
+          <button type="submit" class="w-full py-3 rounded-full bg-zinc-950 hover:bg-zinc-800 text-white text-xs sm:text-sm font-bold shadow-lg transition-all" data-i18n="onb_btn_create">
+            Cipta Ruang & Jana Kod Jemputan
+          </button>
+        </form>
+
+        <!-- Form 2: Join Existing Workspace via Invite Code -->
+        <form id="form-onb-join" class="hidden space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="onb_lbl_code">Kod Jemputan Persatuan *</label>
+            <input type="text" required id="onb-join-code" placeholder="Contoh: PMF-4821" class="glass-input w-full px-4 py-3 text-base font-bold uppercase tracking-widest text-center rounded-2xl" />
+            <p id="onb-code-status" class="hidden text-[11px] font-semibold text-zinc-600 text-center mt-1.5"></p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_fullname">Nama Penuh *</label>
+            <input type="text" required id="onb-join-name" placeholder="Nama anda" class="glass-input w-full px-3.5 py-2.5 text-sm rounded-2xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_google_email">Emel Google *</label>
+            <input type="email" required id="onb-join-email" placeholder="nama@gmail.com" class="glass-input w-full px-3.5 py-2.5 text-sm rounded-2xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_exco_portfolio">Portofolio Exco *</label>
+            <select id="onb-join-portfolio" class="glass-input w-full px-3.5 py-2.5 text-sm rounded-2xl"></select>
+          </div>
+          <div id="onb-join-pin-wrap" class="hidden">
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_admin_pin_verify">PIN Keselamatan Admin *</label>
+            <input type="password" inputmode="numeric" maxlength="6" id="onb-join-pin" placeholder="••••" class="glass-input w-full px-4 py-2.5 text-base font-bold tracking-widest text-center rounded-2xl" />
+          </div>
+          <p id="onb-join-error" class="hidden text-xs font-semibold text-rose-600 text-center"></p>
+          <button type="submit" class="w-full py-3 rounded-full bg-zinc-950 hover:bg-zinc-800 text-white text-xs sm:text-sm font-bold shadow-lg transition-all" data-i18n="onb_btn_join">
+            Sambung ke Ruang Persatuan
+          </button>
+        </form>
+      </div>
+
+      <!-- Existing saved workspace quick resume (if any on this device) -->
+      <div id="onb-resume-box" class="hidden text-center">
+        <button type="button" id="btn-onb-resume" class="glass-pill inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold text-zinc-800 hover:bg-white">
+          <i data-lucide="arrow-right-circle" class="w-4 h-4"></i>
+          <span id="onb-resume-label">Sambung ke ruang sedia ada</span>
+        </button>
+      </div>
+    </div>
+
+    <p class="text-center text-[11px] text-zinc-500">BendahariPro • Minimalist Monochrome Glass</p>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <!-- Monochrome Frosted Glass Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 glass-sidebar shrink-0 sticky top-0 h-screen no-print">
+      <div class="px-6 py-6 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-2xl bg-zinc-950 flex items-center justify-center text-white shadow-lg">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-zinc-950 text-sm tracking-tight truncate">BendahariPro</h1>
+          <p class="text-[11px] text-zinc-500 truncate" id="sidebar-org-name">Persatuan</p>
+        </div>
+      </div>
+
+      <!-- Invite Code Mini Pill in Sidebar -->
+      <div class="px-4 pb-3">
+        <button type="button" id="btn-sidebar-copy-code" class="w-full flex items-center justify-between px-3.5 py-2 rounded-2xl bg-white/65 border border-white/90 hover:bg-white transition-all shadow-xs text-left">
+          <div class="min-w-0">
+            <span class="block text-[9px] uppercase tracking-wider font-semibold text-zinc-400" data-i18n="lbl_join_code_short">Kod Persatuan</span>
+            <span id="sidebar-join-code" class="text-xs font-extrabold tracking-widest text-zinc-950">---</span>
+          </div>
+          <i data-lucide="copy" class="w-3.5 h-3.5 text-zinc-500 shrink-0"></i>
+        </button>
+      </div>
+
+      <nav class="flex-1 px-3 py-1 space-y-1 overflow-y-auto" id="desktop-nav">
+        <button type="button" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all bg-zinc-950 text-white shadow-md">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span data-i18n="nav_dashboard">Ringkasan</span>
+        </button>
+        <button type="button" data-tab="transaksi" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all text-zinc-600 hover:bg-white/70 hover:text-zinc-950">
+          <i data-lucide="arrow-left-right" class="w-4 h-4 shrink-0"></i>
+          <span data-i18n="nav_tx">Duit Keluar Masuk</span>
+        </button>
+        <button type="button" data-tab="tuntutan" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all text-zinc-600 hover:bg-white/70 hover:text-zinc-950">
+          <span class="flex items-center gap-3">
+            <i data-lucide="file-check-2" class="w-4 h-4 shrink-0"></i>
+            <span data-i18n="nav_claims">Permohonan Exco</span>
+          </span>
+          <span id="sidebar-pending-badge" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-zinc-900/10 text-zinc-900">0</span>
+        </button>
+        <button type="button" data-tab="bajet" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all text-zinc-600 hover:bg-white/70 hover:text-zinc-950">
+          <i data-lucide="pie-chart" class="w-4 h-4 shrink-0"></i>
+          <span data-i18n="nav_budget">Bajet Exco</span>
+        </button>
+        <button type="button" data-tab="akses" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all text-zinc-600 hover:bg-white/70 hover:text-zinc-950">
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+          <span data-i18n="nav_exco">Exco & Admin</span>
+        </button>
+        <button type="button" data-tab="laporan" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all text-zinc-600 hover:bg-white/70 hover:text-zinc-950">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 shrink-0"></i>
+          <span data-i18n="nav_report">Laporan & Audit</span>
+        </button>
+        <button type="button" data-tab="profil" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all text-zinc-600 hover:bg-white/70 hover:text-zinc-950">
+          <i data-lucide="user-cog" class="w-4 h-4 shrink-0"></i>
+          <span data-i18n="nav_profile">Profil & Tetapan</span>
+        </button>
+      </nav>
+
+      <!-- Active Account Glass Card -->
+      <div class="p-4 border-t border-white/70 space-y-2">
+        <div class="rounded-2xl bg-white/65 border border-white/90 shadow-sm p-3 space-y-2">
+          <div class="flex items-center gap-2.5">
+            <div id="sidebar-user-avatar" class="w-8 h-8 rounded-full bg-zinc-950 text-white text-xs font-bold flex items-center justify-center shrink-0">U</div>
+            <div class="min-w-0 flex-1">
+              <p id="sidebar-user-name" class="text-xs font-semibold text-zinc-950 truncate">-</p>
+              <p id="sidebar-user-email" class="text-[10px] text-zinc-500 truncate">-</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span id="sidebar-user-role" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-950 text-white">Admin</span>
+            <button type="button" id="btn-open-google-modal" data-i18n="btn_logout" class="text-[11px] font-semibold text-zinc-600 hover:text-zinc-950 underline decoration-zinc-300 underline-offset-2">Log Keluar</button>
+          </div>
+        </div>
+        <button type="button" id="btn-logout-workspace" class="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-[11px] font-semibold text-zinc-500 hover:text-zinc-950 hover:bg-white/60 transition-colors">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span data-i18n="btn_leave_ws">Tukar / Keluar Ruang</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 flex flex-col min-w-0 pb-36 lg:pb-24">
+      <header class="glass-header sticky top-0 z-20 no-print">
+        <div class="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="lg:hidden w-8 h-8 rounded-xl bg-zinc-950 flex items-center justify-center text-white shrink-0 shadow-md">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 id="page-title" class="text-base sm:text-lg font-bold text-zinc-950 tracking-tight truncate">Ringkasan Kewangan</h2>
+              <p class="text-xs text-zinc-500 hidden sm:block truncate" id="header-subtitle"></p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="header-sync-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/60 border border-white text-[10px] font-semibold text-zinc-600">
+              <span id="header-sync-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
+              <span id="header-sync-text">Lokal</span>
+            </span>
+            <button type="button" id="btn-header-account" class="glass-pill inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium text-zinc-800 hover:bg-white/90 transition-all">
+              <span class="w-4 h-4 rounded-full bg-zinc-950 text-white text-[9px] font-bold flex items-center justify-center">G</span>
+              <span id="header-role-pill" class="max-w-[115px] truncate">Admin</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-zinc-400"></i>
+            </button>
+
+            <button type="button" id="btn-quick-claim" class="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-zinc-800 hover:bg-white/90 text-xs font-semibold transition-all">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span data-i18n="btn_apply_fund">Mohon Dana</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- Role Indicator Banner -->
+        <div id="exco-mode-banner" class="hidden glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 no-print">
+          <div class="flex items-center gap-2.5 text-xs text-zinc-800">
+            <span class="w-2 h-2 rounded-full bg-zinc-950"></span>
+            <span id="exco-mode-text"></span>
+          </div>
+
+        </div>
+
+        <!-- Global Fund Switcher Bar (2 Tabung: Duit Persatuan vs Duit Kebajikan) -->
+        <div id="fund-switcher-bar" class="hidden glass-panel rounded-2xl p-1.5 flex flex-wrap items-center justify-between gap-2 no-print">
+          <div class="inline-flex items-center gap-1 flex-wrap">
+            <button type="button" data-fund="all" class="fund-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-zinc-950 text-white shadow-sm" data-i18n="fund_all">Semua Tabung</button>
+            <button type="button" data-fund="persatuan" class="fund-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all text-zinc-600 hover:bg-white/70" data-i18n="fund_persatuan">Duit Persatuan</button>
+            <button type="button" data-fund="kebajikan" class="fund-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all text-zinc-600 hover:bg-white/70" data-i18n="fund_kebajikan">Duit Kebajikan</button>
+          </div>
+          <span id="fund-active-pic" class="hidden sm:inline-block px-3 text-[11px] font-medium text-zinc-500"></span>
+        </div>
+
+        <!-- ==================== TAB 1: DASHBOARD ==================== -->
+        <section id="panel-dashboard" class="tab-panel active space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+            <div class="glass-card-dark rounded-3xl p-5 text-white transition-transform hover:-translate-y-0.5">
+              <div class="flex items-center justify-between">
+                <span id="kpi-balance-label" class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400" data-i18n="kpi_balance">Baki Semasa</span>
+                <span class="w-9 h-9 rounded-2xl bg-white/10 text-white flex items-center justify-center border border-white/15">
+                  <i data-lucide="landmark" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <p id="kpi-balance" class="text-2xl font-extrabold text-white tracking-tight mt-3">RM 0.00</p>
+              <div id="kpi-balance-sub" class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-zinc-400">
+                <span class="whitespace-nowrap"><span data-i18n="lbl_bank_short">Bank</span>: <strong id="kpi-bank" class="text-zinc-100">RM 0.00</strong></span>
+                <span class="whitespace-nowrap"><span data-i18n="lbl_cash_short">Tunai</span>: <strong id="kpi-cash" class="text-zinc-100">RM 0.00</strong></span>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-3xl p-5 transition-transform hover:-translate-y-0.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500" data-i18n="kpi_inflow">Duit Masuk</span>
+                <span class="w-9 h-9 rounded-2xl bg-emerald-500/12 text-emerald-600 flex items-center justify-center border border-emerald-500/20">
+                  <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <p id="kpi-inflow" class="text-2xl font-extrabold text-emerald-600 tracking-tight mt-3">RM 0.00</p>
+              <p id="kpi-inflow-count" class="mt-2.5 text-xs text-zinc-500">0</p>
+            </div>
+
+            <div class="glass-panel rounded-3xl p-5 transition-transform hover:-translate-y-0.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500" data-i18n="kpi_outflow">Duit Keluar</span>
+                <span class="w-9 h-9 rounded-2xl bg-rose-500/12 text-rose-600 flex items-center justify-center border border-rose-500/20">
+                  <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <p id="kpi-outflow" class="text-2xl font-extrabold text-rose-600 tracking-tight mt-3">RM 0.00</p>
+              <p id="kpi-outflow-count" class="mt-2.5 text-xs text-zinc-500">0</p>
+            </div>
+
+            <div class="glass-panel rounded-3xl p-5 transition-transform hover:-translate-y-0.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500" data-i18n="kpi_pending">Permohonan Menunggu</span>
+                <span class="w-9 h-9 rounded-2xl bg-zinc-950/5 text-zinc-900 flex items-center justify-center border border-zinc-950/10">
+                  <i data-lucide="clock" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <p id="kpi-pending-amount" class="text-2xl font-extrabold text-zinc-950 tracking-tight mt-3">RM 0.00</p>
+              <div class="mt-2.5 flex items-center justify-between gap-2 text-xs">
+                <span id="kpi-pending-count" class="text-zinc-500 truncate">0</span>
+                <button type="button" data-goto="tuntutan" class="text-zinc-950 font-semibold hover:underline whitespace-nowrap shrink-0" data-i18n="btn_review">Semak →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2-Fund Separate Balance Cards -->
+          <div id="dash-funds-row" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <button type="button" data-fund="persatuan" class="glass-panel rounded-3xl p-5 text-left transition-all hover:-translate-y-0.5 hover:bg-white/80">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-xs font-bold text-zinc-950" data-i18n="fund_persatuan">Duit Persatuan</p>
+                  <p class="text-[11px] text-zinc-500" data-i18n="fund_persatuan_pic">Pegang: Bendahari Kehormat</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-zinc-950/8 text-zinc-800" data-i18n="fund_tag_persatuan">Persatuan</span>
+              </div>
+              <p id="fund-persatuan-bal" class="text-xl font-extrabold text-zinc-950 tracking-tight mt-3">RM 0.00</p>
+              <div class="mt-2 flex items-center gap-4 text-xs font-semibold">
+                <span class="text-emerald-600">+<span id="fund-persatuan-in">RM 0.00</span></span>
+                <span class="text-rose-600">-<span id="fund-persatuan-out">RM 0.00</span></span>
+              </div>
+            </button>
+            <button type="button" data-fund="kebajikan" class="glass-panel rounded-3xl p-5 text-left transition-all hover:-translate-y-0.5 hover:bg-white/80">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-xs font-bold text-zinc-950" data-i18n="fund_kebajikan">Duit Kebajikan</p>
+                  <p class="text-[11px] text-zinc-500" data-i18n="fund_kebajikan_pic">Pegang: Bendahari 2</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-zinc-950/8 text-zinc-800" data-i18n="fund_tag_kebajikan">Kebajikan</span>
+              </div>
+              <p id="fund-kebajikan-bal" class="text-xl font-extrabold text-zinc-950 tracking-tight mt-3">RM 0.00</p>
+              <div class="mt-2 flex items-center gap-4 text-xs font-semibold">
+                <span class="text-emerald-600">+<span id="fund-kebajikan-in">RM 0.00</span></span>
+                <span class="text-rose-600">-<span id="fund-kebajikan-out">RM 0.00</span></span>
+              </div>
+            </button>
+          </div>
+
+          <div id="dash-privacy-lock" class="hidden glass-panel rounded-3xl p-8 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-zinc-950 text-white mx-auto flex items-center justify-center shadow-lg">
+              <i data-lucide="lock" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-bold text-zinc-950 text-base" data-i18n="privacy_lock_title">Paparan Kewangan Penuh Dihadkan</h3>
+            <p class="text-xs text-zinc-600 max-w-md mx-auto leading-relaxed" data-i18n="privacy_lock_desc"></p>
+            <div class="flex items-center justify-center gap-2 pt-2">
+              <button type="button" data-goto="bajet" class="px-4 py-2 rounded-full bg-zinc-950 text-white text-xs font-semibold shadow-md" data-i18n="btn_my_budget">Lihat Bajet Exco Saya</button>
+              <button type="button" data-goto="tuntutan" class="glass-pill px-4 py-2 rounded-full text-zinc-900 text-xs font-semibold" data-i18n="btn_my_requests">Permohonan Dana Saya</button>
+            </div>
+          </div>
+
+          <div id="dash-charts-row" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 glass-panel rounded-3xl p-6">
+              <div class="mb-4">
+                <h3 class="font-bold text-zinc-950 text-sm sm:text-base tracking-tight" data-i18n="chart_cashflow">Aliran Tunai Bulanan</h3>
+                <p class="text-xs text-zinc-500" data-i18n="chart_cashflow_sub"></p>
+              </div>
+              <div class="relative h-72">
+                <canvas id="cashflow-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-3xl p-6">
+              <div class="mb-4">
+                <h3 class="font-bold text-zinc-950 text-sm sm:text-base tracking-tight" data-i18n="chart_category">Pecahan Perbelanjaan</h3>
+                <p class="text-xs text-zinc-500" data-i18n="chart_category_sub"></p>
+              </div>
+              <div class="relative h-72">
+                <canvas id="category-chart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div id="dash-bottom-row" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 glass-panel rounded-3xl overflow-hidden">
+              <div class="px-6 py-4 border-b border-zinc-950/5 flex items-center justify-between">
+                <h3 class="font-bold text-zinc-950 text-sm sm:text-base tracking-tight" data-i18n="recent_tx">Transaksi Terkini</h3>
+                <button type="button" data-goto="transaksi" class="text-xs font-semibold text-zinc-900 hover:underline" data-i18n="view_all">Lihat Semua →</button>
+              </div>
+              <div id="recent-tx-list" class="divide-y divide-zinc-950/5"></div>
+            </div>
+
+            <div class="glass-panel rounded-3xl p-6 flex flex-col justify-between space-y-5">
+              <div>
+                <h3 class="font-bold text-zinc-950 text-sm sm:text-base flex items-center gap-2 tracking-tight">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-zinc-900"></i>
+                  <span data-i18n="audit_status">Status Audit & Resit</span>
+                </h3>
+                <p class="text-xs text-zinc-500 mt-1 leading-relaxed" data-i18n="audit_status_sub"></p>
+
+                <div class="mt-4 p-4 rounded-2xl bg-white/60 border border-white/90 shadow-xs space-y-2">
+                  <div class="flex items-center justify-between text-xs font-semibold">
+                    <span class="text-zinc-600" data-i18n="receipt_completeness">Kelengkapan Resit Keluar</span>
+                    <span id="dash-receipt-pct" class="text-zinc-950">100%</span>
+                  </div>
+                  <div class="w-full h-2 bg-zinc-200 rounded-full overflow-hidden">
+                    <div id="dash-receipt-bar" class="h-full bg-zinc-950 rounded-full transition-all duration-300" style="width: 100%"></div>
+                  </div>
+                  <p id="dash-missing-receipt-note" class="text-xs text-zinc-500 pt-1"></p>
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-zinc-950/5 space-y-2">
+                <p class="text-xs font-semibold text-zinc-800" data-i18n="org_summary_title">Ringkasan Organisasi:</p>
+                <div id="dash-team-summary" class="text-xs text-zinc-500 leading-relaxed"></div>
+                <button type="button" data-goto="akses" class="inline-flex items-center gap-1 text-xs font-semibold text-zinc-950 hover:underline pt-1" data-i18n="btn_manage_exco_link">
+                  Urus Senarai Exco & Admin →
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: TRANSAKSI ==================== -->
+        <section id="panel-transaksi" class="tab-panel space-y-5">
+          <div id="tx-scope-notice" class="hidden glass-panel rounded-2xl px-4 py-3 text-xs text-zinc-700 flex items-center gap-2">
+            <i data-lucide="eye-off" class="w-4 h-4 shrink-0"></i>
+            <span id="tx-scope-text"></span>
+          </div>
+
+          <div class="glass-panel rounded-3xl p-4 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div class="lg:col-span-2 relative">
+                <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="filter-search" data-i18n-placeholder="ph_search_tx" placeholder="Cari..." class="glass-input w-full pl-10 pr-3 py-2 text-sm rounded-2xl" />
+              </div>
+              <select id="filter-type" class="glass-input px-3.5 py-2 text-sm rounded-2xl">
+                <option value="all" data-i18n="opt_all_types">Semua Jenis</option>
+                <option value="in" data-i18n="opt_inflow">+ Duit Masuk</option>
+                <option value="out" data-i18n="opt_outflow">- Duit Keluar</option>
+              </select>
+              <select id="filter-account" class="glass-input px-3.5 py-2 text-sm rounded-2xl">
+                <option value="all" data-i18n="opt_all_acc">Semua Akaun</option>
+                <option value="Bank" data-i18n="opt_bank">Akaun Bank</option>
+                <option value="Tunai" data-i18n="opt_cash">Tunai Tangan</option>
+              </select>
+              <select id="filter-receipt" class="glass-input px-3.5 py-2 text-sm rounded-2xl">
+                <option value="all" data-i18n="opt_all_receipt">Semua Status Resit</option>
+                <option value="yes" data-i18n="opt_has_receipt">Ada Resit</option>
+                <option value="no" data-i18n="opt_no_receipt">Tiada Resit</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-zinc-500 px-1">
+              <span id="tx-filter-summary"></span>
+              <div class="flex items-center gap-3">
+                <span><span data-i18n="lbl_in_short">Masuk</span>: <strong id="tx-filtered-in" class="text-emerald-600">RM 0.00</strong></span>
+                <span><span data-i18n="lbl_out_short">Keluar</span>: <strong id="tx-filtered-out" class="text-rose-600">RM 0.00</strong></span>
+                <button type="button" id="btn-reset-filters" class="text-zinc-950 font-semibold hover:underline" data-i18n="btn_reset_filter">Reset Penapis</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-3xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-white/40 border-b border-zinc-950/10 text-[11px] uppercase tracking-wider text-zinc-500 font-semibold">
+                    <th class="px-5 py-3.5" data-i18n="th_date_ref">Tarikh & Rujukan</th>
+                    <th class="px-5 py-3.5" data-i18n="th_desc_exco">Keterangan & Exco</th>
+                    <th class="px-5 py-3.5" data-i18n="th_category">Kategori</th>
+                    <th class="px-5 py-3.5" data-i18n="th_account">Akaun</th>
+                    <th class="px-5 py-3.5" data-i18n="th_receipt">Resit</th>
+                    <th class="px-5 py-3.5 text-right" data-i18n="th_amount">Amaun (RM)</th>
+                    <th class="px-5 py-3.5 text-right admin-only" data-i18n="th_action">Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody id="tx-table-body" class="divide-y divide-zinc-950/5 text-sm"></tbody>
+              </table>
+            </div>
+            <div id="tx-empty-state" class="hidden py-12 text-center">
+              <i data-lucide="inbox" class="w-10 h-10 text-zinc-300 mx-auto mb-2"></i>
+              <p class="text-sm font-medium text-zinc-600" data-i18n="empty_tx_title">Tiada rekod transaksi ditemui</p>
+              <p class="text-xs text-zinc-400 mt-1" data-i18n="empty_tx_sub"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: PERMOHONAN & TUNTUTAN EXCO ==================== -->
+        <section id="panel-tuntutan" class="tab-panel space-y-5">
+          <div class="glass-panel rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5 flex-wrap" id="claim-status-tabs">
+              <button type="button" data-claim-filter="pending" class="claim-tab px-3.5 py-1.5 rounded-full text-xs font-semibold bg-zinc-950 text-white transition-all"><span data-i18n="tab_pending">Menunggu</span> (<span id="count-claim-pending">0</span>)</button>
+              <button type="button" data-claim-filter="approved" class="claim-tab px-3.5 py-1.5 rounded-full text-xs font-semibold text-zinc-600 hover:bg-white/70 transition-all"><span data-i18n="tab_approved">Diluluskan</span> (<span id="count-claim-approved">0</span>)</button>
+              <button type="button" data-claim-filter="rejected" class="claim-tab px-3.5 py-1.5 rounded-full text-xs font-semibold text-zinc-600 hover:bg-white/70 transition-all"><span data-i18n="tab_rejected">Ditolak</span> (<span id="count-claim-rejected">0</span>)</button>
+              <button type="button" data-claim-filter="all" class="claim-tab px-3.5 py-1.5 rounded-full text-xs font-semibold text-zinc-600 hover:bg-white/70 transition-all" data-i18n="tab_all">Semua</button>
+            </div>
+            <button type="button" id="btn-new-claim" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold shadow-lg transition-all">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span data-i18n="btn_new_claim">Mohon Dana / Claim</span>
+            </button>
+          </div>
+
+          <div id="claims-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+          <div id="claims-empty-state" class="hidden glass-panel rounded-3xl py-12 text-center">
+            <i data-lucide="check-circle-2" class="w-10 h-10 text-zinc-400 mx-auto mb-2"></i>
+            <p class="text-sm font-medium text-zinc-600" data-i18n="empty_claims"></p>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: BAJET EXCO & PROGRAM ==================== -->
+        <section id="panel-bajet" class="tab-panel space-y-5">
+          <div class="glass-panel rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-zinc-950 text-sm sm:text-base tracking-tight" data-i18n="budget_heading">Peruntukan Bajet Mengikut Exco</h3>
+              <p class="text-xs text-zinc-500" data-i18n="budget_sub"></p>
+            </div>
+            <button type="button" id="btn-new-budget" class="admin-only inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold shadow-lg transition-all shrink-0">
+              <i data-lucide="folder-plus" class="w-4 h-4"></i>
+              <span data-i18n="btn_add_budget">Tambah Bajet</span>
+            </button>
+          </div>
+
+          <div id="budgets-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+        </section>
+
+        <!-- ==================== TAB 5: EXCO & KUMPULAN ADMIN ==================== -->
+        <section id="panel-akses" class="tab-panel space-y-6">
+          <!-- Invite Code Share Glass Card -->
+          <div class="glass-card-dark rounded-3xl p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <p class="text-[11px] uppercase tracking-widest text-zinc-400 font-semibold" data-i18n="invite_card_label">Kod Jemputan Persatuan</p>
+              <p id="akses-join-code" class="text-2xl sm:text-3xl font-extrabold tracking-[0.18em]">---</p>
+              <p class="text-xs text-zinc-400" data-i18n="invite_card_sub">Kongsikan kod ini kepada Exco anda supaya mereka boleh sertai ruang persatuan ini.</p>
+            </div>
+            <button type="button" id="btn-akses-copy-code" class="px-5 py-2.5 rounded-full bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-bold shadow-md inline-flex items-center justify-center gap-2 shrink-0">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              <span data-i18n="btn_copy_code">Salin Kod</span>
+            </button>
+          </div>
+
+          <div class="glass-panel rounded-3xl p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-zinc-950 text-sm sm:text-base tracking-tight" data-i18n="exco_list_title">Senarai Portofolio Exco Persatuan</h3>
+                <p class="text-xs text-zinc-500" data-i18n="exco_list_sub"></p>
+              </div>
+              <form id="form-add-portfolio" class="admin-only flex items-center gap-2">
+                <input type="text" id="input-new-portfolio" required data-i18n-placeholder="ph_add_exco" placeholder="Tambah Exco baru..." class="glass-input px-3.5 py-2 text-xs rounded-full w-48 sm:w-56" />
+                <button type="submit" class="px-4 py-2 rounded-full bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold shadow-md shrink-0" data-i18n="btn_add_short">+ Tambah</button>
+              </form>
+            </div>
+            <div id="portfolios-list" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="glass-panel rounded-3xl overflow-hidden">
+            <div class="px-6 py-5 border-b border-zinc-950/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-zinc-950 text-sm sm:text-base tracking-tight" data-i18n="members_title">Ahli Exco & Lantikan Kumpulan Admin</h3>
+                <p class="text-xs text-zinc-500" data-i18n="members_sub"></p>
+              </div>
+              <button type="button" id="btn-new-member" class="admin-only inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold shadow-lg shrink-0">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                <span data-i18n="btn_add_member">Tambah Ahli Exco</span>
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-white/40 border-b border-zinc-950/10 text-[11px] uppercase tracking-wider text-zinc-500 font-semibold">
+                    <th class="px-5 py-3.5" data-i18n="th_member_email">Ahli & Emel Google</th>
+                    <th class="px-5 py-3.5" data-i18n="th_portfolio">Portofolio Exco</th>
+                    <th class="px-5 py-3.5" data-i18n="th_role">Peranan</th>
+                    <th class="px-5 py-3.5 text-right" data-i18n="th_manage_admin">Urus Kumpulan Admin</th>
+                  </tr>
+                </thead>
+                <tbody id="members-table-body" class="divide-y divide-zinc-950/5 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 6: LAPORAN & AUDIT ==================== -->
+        <section id="panel-laporan" class="tab-panel space-y-6">
+          <div class="glass-panel rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3 no-print">
+            <div>
+              <h3 class="font-bold text-zinc-950 text-sm sm:text-base tracking-tight" data-i18n="report_heading">Penyata Kewangan & Eksport Data</h3>
+              <p class="text-xs text-zinc-500" data-i18n="report_sub"></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-export-csv" class="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-zinc-800 text-xs font-semibold hover:bg-white">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Export CSV</span>
+              </button>
+              <button type="button" id="btn-export-json" class="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-zinc-800 text-xs font-semibold hover:bg-white">
+                <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                <span>Backup JSON</span>
+              </button>
+              <label class="admin-only glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-zinc-800 text-xs font-semibold hover:bg-white cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Import JSON</span>
+                <input type="file" id="input-import-json" accept=".json" class="hidden" />
+              </label>
+              <button type="button" id="btn-print-report" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold shadow-md">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                <span data-i18n="btn_print">Cetak Penyata</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-3xl p-6 sm:p-8 space-y-6">
+            <div class="border-b border-zinc-950/10 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <p class="text-[11px] font-semibold uppercase tracking-widest text-zinc-500" data-i18n="rep_tag">Penyata Aliran Tunai</p>
+                <h3 id="report-org-title" class="text-xl font-extrabold text-zinc-950 mt-1">Persatuan</h3>
+                <p id="report-session" class="text-xs text-zinc-500"></p>
+              </div>
+              <p id="report-date" class="text-xs text-zinc-500"></p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="p-4 rounded-2xl bg-white/70 border border-white shadow-xs">
+                <p class="text-xs text-zinc-500 font-medium" data-i18n="rep_in_label">Jumlah Penerimaan (Masuk)</p>
+                <p id="rep-total-in" class="text-xl font-extrabold text-emerald-600 mt-1">RM 0.00</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-white/70 border border-white shadow-xs">
+                <p class="text-xs text-zinc-500 font-medium" data-i18n="rep_out_label">Jumlah Perbelanjaan (Keluar)</p>
+                <p id="rep-total-out" class="text-xl font-extrabold text-rose-600 mt-1">RM 0.00</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-zinc-950 text-white shadow-md">
+                <p class="text-xs text-zinc-400 font-medium" data-i18n="rep_net_label">Baki Bersih Semasa</p>
+                <p id="rep-net-balance" class="text-xl font-extrabold text-white mt-1">RM 0.00</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <h4 class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-3" data-i18n="rep_cat_in">Ringkasan Mengikut Kategori Masuk</h4>
+                <div id="rep-in-breakdown" class="space-y-2 text-sm"></div>
+              </div>
+              <div>
+                <h4 class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-3" data-i18n="rep_cat_out">Ringkasan Mengikut Kategori Keluar</h4>
+                <div id="rep-out-breakdown" class="space-y-2 text-sm"></div>
+              </div>
+            </div>
+
+            <div class="border-t border-zinc-950/10 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-zinc-500">
+              <span><span data-i18n="rep_bal_split">Pecahan Baki</span>: <strong id="rep-bank-cash" class="text-zinc-900"></strong></span>
+              <span><span data-i18n="rep_receipt_stat">Status Resit Keluar</span>: <strong id="rep-receipt-audit" class="text-zinc-900"></strong></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 7: PROFIL & TETAPAN ==================== -->
+        <section id="panel-profil" class="tab-panel space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="glass-panel rounded-3xl p-6 space-y-5">
+              <div class="flex items-center gap-4">
+                <div id="profile-avatar-lg" class="w-16 h-16 rounded-3xl bg-zinc-950 text-white text-xl font-extrabold flex items-center justify-center shadow-lg shrink-0">U</div>
+                <div class="min-w-0">
+                  <h3 id="profile-name-display" class="font-bold text-zinc-950 text-base truncate">-</h3>
+                  <p id="profile-email-display" class="text-xs text-zinc-500 truncate">-</p>
+                  <span id="profile-role-badge" class="inline-flex items-center mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-950 text-white">Admin</span>
+                </div>
+              </div>
+
+              <form id="form-profile" class="space-y-3 pt-4 border-t border-zinc-950/10">
+                <div>
+                  <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_display_name">Nama Paparan</label>
+                  <input type="text" required id="profile-input-name" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_portfolio">Portofolio / Jawatan</label>
+                  <select id="profile-input-portfolio" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl"></select>
+                </div>
+                <div class="flex items-center gap-2 pt-2">
+                  <button type="submit" class="flex-1 py-2.5 rounded-full bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold shadow-md" data-i18n="btn_save_profile">Simpan Profil</button>
+                  <button type="button" id="btn-profile-switch-google" class="glass-pill px-4 py-2.5 rounded-full text-xs font-semibold text-zinc-800 hover:bg-white" data-i18n="btn_logout">Log Keluar</button>
+                </div>
+              </form>
+
+              <div class="pt-3 border-t border-zinc-950/10">
+                <button type="button" id="btn-profile-leave-ws" class="w-full py-2 rounded-full border border-zinc-950/15 text-xs font-semibold text-zinc-700 hover:bg-white/80 transition-all" data-i18n="btn_leave_ws">Tukar / Keluar Ruang</button>
+              </div>
+            </div>
+
+            <div class="lg:col-span-2 space-y-6">
+              <div class="glass-panel rounded-3xl p-6 space-y-4">
+                <div class="flex items-center gap-2.5">
+                  <i data-lucide="globe" class="w-4 h-4 text-zinc-900"></i>
+                  <h3 class="font-bold text-zinc-950 text-sm sm:text-base tracking-tight" data-i18n="set_lang_title">Bahasa Antaramuka (Language)</h3>
+                </div>
+                <p class="text-xs text-zinc-500" data-i18n="set_lang_desc"></p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="lang-selector">
+                  <button type="button" data-lang="ms" class="lang-btn px-4 py-3 rounded-2xl text-xs font-semibold border transition-all text-left">
+                    <span class="block text-sm">Bahasa Melayu</span>
+                    <span class="text-[10px] opacity-70">Malaysia</span>
+                  </button>
+                  <button type="button" data-lang="en" class="lang-btn px-4 py-3 rounded-2xl text-xs font-semibold border transition-all text-left">
+                    <span class="block text-sm">English</span>
+                    <span class="text-[10px] opacity-70">International</span>
+                  </button>
+                  <button type="button" data-lang="id" class="lang-btn px-4 py-3 rounded-2xl text-xs font-semibold border transition-all text-left">
+                    <span class="block text-sm">Indonesia</span>
+                    <span class="text-[10px] opacity-70">Bahasa Indonesia</span>
+                  </button>
+                  <button type="button" data-lang="zh" class="lang-btn px-4 py-3 rounded-2xl text-xs font-semibold border transition-all text-left">
+                    <span class="block text-sm">中文</span>
+                    <span class="text-[10px] opacity-70">简体中文</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="glass-panel rounded-3xl p-6 space-y-5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-zinc-900"></i>
+                    <h3 class="font-bold text-zinc-950 text-sm sm:text-base tracking-tight" data-i18n="set_org_title">Tetapan Persatuan & Privasi Exco</h3>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-950/10 text-zinc-800">Admin</span>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-white/60 border border-white/90 flex items-center justify-between gap-4">
+                  <div class="space-y-0.5">
+                    <p class="text-xs font-bold text-zinc-950" data-i18n="set_privacy_title"></p>
+                    <p class="text-[11px] text-zinc-500 leading-relaxed" data-i18n="set_privacy_desc"></p>
+                  </div>
+                  <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" id="toggle-exco-transparency" class="sr-only peer" />
+                    <div class="w-11 h-6 bg-zinc-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-zinc-950 shadow-inner"></div>
+                  </label>
+                </div>
+
+                <form id="form-settings" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_org_name">Nama Persatuan</label>
+                    <input type="text" required id="setting-org-name" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_session">Sesi / Tahun Kewangan</label>
+                    <input type="text" required id="setting-session" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+                  </div>
+                  <div class="sm:col-span-2 admin-only">
+                    <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_admin_pin_setting">PIN Keselamatan Admin (4–6 digit, untuk lindungi log masuk Admin)</label>
+                    <input type="password" inputmode="numeric" minlength="4" maxlength="6" id="setting-admin-pin" placeholder="Tetapkan PIN 4–6 digit" class="glass-input w-full px-3.5 py-2 text-sm tracking-widest rounded-2xl" />
+                  </div>
+                  <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <button type="button" id="btn-reset-demo" class="admin-only text-xs font-semibold text-zinc-500 hover:text-zinc-950 underline underline-offset-2" data-i18n="btn_clear_tx">
+                      Kosongkan Semua Transaksi
+                    </button>
+                    <button type="submit" class="admin-only px-5 py-2.5 rounded-full bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold shadow-md" data-i18n="btn_save_settings">Simpan Tetapan</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- FLOATING BOTTOM-CENTER RECORD BUTTON (Admin Only, inside app) -->
+  <button type="button" id="btn-quick-tx" class="hidden admin-only fab-record fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 inline-flex items-center gap-2 px-6 py-3 rounded-full text-white text-xs sm:text-sm font-semibold tracking-wide transition-all no-print">
+    <i data-lucide="plus" class="w-4 h-4"></i>
+    <span data-i18n="btn_record_tx">Rekod Transaksi</span>
+  </button>
+
+  <!-- Mobile Bottom Frosted Glass Nav -->
+  <nav id="mobile-nav" class="hidden lg:hidden fixed bottom-3 inset-x-3 glass-panel rounded-2xl z-30 px-1 py-1.5 flex items-center justify-around no-print">
+    <button type="button" data-tab="dashboard" class="m-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-semibold text-zinc-950">
+      <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+      <span data-i18n="mnav_home">Ringkas</span>
+    </button>
+    <button type="button" data-tab="transaksi" class="m-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium text-zinc-500">
+      <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+      <span data-i18n="mnav_tx">Lejar</span>
+    </button>
+    <button type="button" data-tab="tuntutan" class="m-nav-btn relative flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium text-zinc-500">
+      <i data-lucide="file-check-2" class="w-4 h-4"></i>
+      <span data-i18n="mnav_claims">Mohon</span>
+      <span id="mobile-pending-dot" class="hidden absolute top-0.5 right-2 w-2 h-2 rounded-full bg-zinc-950"></span>
+    </button>
+    <button type="button" data-tab="bajet" class="m-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium text-zinc-500">
+      <i data-lucide="pie-chart" class="w-4 h-4"></i>
+      <span data-i18n="mnav_budget">Bajet</span>
+    </button>
+    <button type="button" data-tab="akses" class="m-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium text-zinc-500">
+      <i data-lucide="users" class="w-4 h-4"></i>
+      <span data-i18n="mnav_exco">Exco</span>
+    </button>
+    <button type="button" data-tab="profil" class="m-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium text-zinc-500">
+      <i data-lucide="user-cog" class="w-4 h-4"></i>
+      <span data-i18n="mnav_profile">Profil</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODALS ==================== -->
+
+
+  <div id="modal-member" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-modal rounded-3xl max-w-md w-full">
+      <div class="px-6 py-4 border-b border-zinc-950/10 flex items-center justify-between">
+        <h3 class="font-bold text-zinc-950" data-i18n="modal_member_title">Tambah Ahli Exco Baru</h3>
+        <button type="button" data-close-modal="modal-member" class="p-1.5 rounded-xl text-zinc-400 hover:bg-zinc-950/5 hover:text-zinc-900">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-member" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_fullname">Nama Penuh *</label>
+          <input type="text" required id="member-name" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_google_email">Emel Google *</label>
+          <input type="email" required id="member-email" placeholder="name@gmail.com" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_exco_portfolio">Portofolio Exco *</label>
+          <select id="member-portfolio" required class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_access_group">Kumpulan Akses *</label>
+          <select id="member-role" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl">
+            <option value="exco" data-i18n="opt_role_exco">Exco Biasa</option>
+            <option value="admin" data-i18n="opt_role_admin">Kumpulan Admin</option>
+          </select>
+        </div>
+        <div class="pt-3 border-t border-zinc-950/10 flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="modal-member" class="px-4 py-2 rounded-full text-xs font-semibold text-zinc-600 hover:bg-zinc-950/5" data-i18n="btn_cancel">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full text-xs font-semibold bg-zinc-950 hover:bg-zinc-800 text-white shadow-md" data-i18n="btn_save">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-tx" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-modal rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-zinc-950/10 flex items-center justify-between">
+        <h3 id="modal-tx-title" class="font-bold text-zinc-950">Rekod Transaksi Baru</h3>
+        <button type="button" data-close-modal="modal-tx" class="p-1.5 rounded-xl text-zinc-400 hover:bg-zinc-950/5 hover:text-zinc-900">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-tx" class="p-6 space-y-4">
+        <input type="hidden" id="tx-id" />
+        <div class="grid grid-cols-2 gap-2 p-1 bg-zinc-950/5 rounded-2xl">
+          <button type="button" id="tx-type-in" class="py-2 rounded-xl text-xs font-semibold transition-all bg-emerald-600 text-white shadow-sm" data-i18n="opt_inflow">+ Duit Masuk</button>
+          <button type="button" id="tx-type-out" class="py-2 rounded-xl text-xs font-semibold transition-all text-zinc-600" data-i18n="opt_outflow">- Duit Keluar</button>
+        </div>
+        <input type="hidden" id="tx-type" value="in" />
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_fund">Tabung / Akaun Dana *</label>
+          <select id="tx-fund" required class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl">
+            <option value="persatuan" data-i18n="opt_fund_persatuan">Duit Persatuan (Bendahari Kehormat)</option>
+            <option value="kebajikan" data-i18n="opt_fund_kebajikan">Duit Kebajikan (Bendahari 2)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_amount">Amaun (RM) *</label>
+            <input type="number" step="0.01" min="0.01" required id="tx-amount" placeholder="0.00" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_date">Tarikh *</label>
+            <input type="date" required id="tx-date" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_category">Kategori *</label>
+            <select id="tx-category" required class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_account">Akaun *</label>
+            <select id="tx-account" required class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl">
+              <option value="Bank" data-i18n="opt_bank_full">Akaun Bank Persatuan</option>
+              <option value="Tunai" data-i18n="opt_cash_full">Tunai Tangan (Petty Cash)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_related_exco">Exco / Bajet Berkaitan</label>
+          <select id="tx-program" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_desc">Keterangan *</label>
+          <input type="text" required id="tx-desc" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_ref">No. Rujukan / Resit</label>
+            <input type="text" id="tx-ref" placeholder="RES-001" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+          </div>
+          <label class="flex items-center gap-2.5 pt-4 cursor-pointer select-none">
+            <input type="checkbox" id="tx-has-receipt" class="w-4 h-4 rounded accent-zinc-950" checked />
+            <span class="text-xs font-medium text-zinc-700" data-i18n="lbl_receipt_saved">Bukti resit disimpan</span>
+          </label>
+        </div>
+        <div class="pt-3 border-t border-zinc-950/10 flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="modal-tx" class="px-4 py-2 rounded-full text-xs font-semibold text-zinc-600 hover:bg-zinc-950/5" data-i18n="btn_cancel">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full text-xs font-semibold bg-zinc-950 hover:bg-zinc-800 text-white shadow-md" data-i18n="btn_save_tx">Simpan Transaksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-claim" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-modal rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-zinc-950/10 flex items-center justify-between">
+        <h3 class="font-bold text-zinc-950" data-i18n="modal_claim_title">Mohon Dana / Hantar Tuntutan</h3>
+        <button type="button" data-close-modal="modal-claim" class="p-1.5 rounded-xl text-zinc-400 hover:bg-zinc-950/5 hover:text-zinc-900">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-claim" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_claim_type">Jenis Permohonan *</label>
+            <select id="claim-kind" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl">
+              <option value="advance" data-i18n="opt_advance">Permohonan Dana Awal</option>
+              <option value="reimbursement" data-i18n="opt_reimbursement">Tuntutan Resit</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_fund">Tabung / Akaun Dana *</label>
+            <select id="claim-fund" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl">
+              <option value="persatuan" data-i18n="opt_fund_persatuan">Duit Persatuan (Bendahari Kehormat)</option>
+              <option value="kebajikan" data-i18n="opt_fund_kebajikan">Duit Kebajikan (Bendahari 2)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_requester">Nama Pemohon *</label>
+          <input type="text" required id="claim-requester" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_amount">Amaun (RM) *</label>
+            <input type="number" step="0.01" min="0.01" required id="claim-amount" placeholder="0.00" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_date">Tarikh *</label>
+            <input type="date" required id="claim-date" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_category">Kategori *</label>
+            <select id="claim-category" required class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_related_exco">Exco / Bajet</label>
+            <select id="claim-program" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_purpose">Tujuan / Keterangan *</label>
+          <input type="text" required id="claim-desc" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_claim_ref">No. Resit / Akaun Bank Pemohon</label>
+          <input type="text" id="claim-ref" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+        </div>
+        <div class="pt-3 border-t border-zinc-950/10 flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="modal-claim" class="px-4 py-2 rounded-full text-xs font-semibold text-zinc-600 hover:bg-zinc-950/5" data-i18n="btn_cancel">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full text-xs font-semibold bg-zinc-950 hover:bg-zinc-800 text-white shadow-md" data-i18n="btn_submit_claim">Hantar Permohonan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-approve-claim" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-modal rounded-3xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-zinc-950 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-zinc-950 text-sm" data-i18n="modal_approve_title">Luluskan & Rekod Bayaran</h3>
+          <p id="approve-claim-summary" class="text-xs text-zinc-500 mt-1"></p>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_fund">Tabung / Akaun Dana *</label>
+        <select id="approve-claim-fund" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl">
+          <option value="persatuan" data-i18n="opt_fund_persatuan">Duit Persatuan (Bendahari Kehormat)</option>
+          <option value="kebajikan" data-i18n="opt_fund_kebajikan">Duit Kebajikan (Bendahari 2)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_pay_from">Bayar Menggunakan Akaun:</label>
+        <select id="approve-claim-account" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl">
+          <option value="Bank" data-i18n="opt_bank_full">Akaun Bank Persatuan</option>
+          <option value="Tunai" data-i18n="opt_cash_full">Tunai Tangan (Petty Cash)</option>
+        </select>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" data-close-modal="modal-approve-claim" class="px-4 py-2 rounded-full text-xs font-semibold text-zinc-600 hover:bg-zinc-950/5" data-i18n="btn_cancel">Batal</button>
+        <button type="button" id="btn-confirm-approve-claim" class="px-4 py-2 rounded-full text-xs font-semibold bg-zinc-950 hover:bg-zinc-800 text-white shadow-md" data-i18n="btn_confirm_approve">Sahkan & Rekod Keluar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-budget" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-modal rounded-3xl max-w-md w-full">
+      <div class="px-6 py-4 border-b border-zinc-950/10 flex items-center justify-between">
+        <h3 id="modal-budget-title" class="font-bold text-zinc-950">Tambah Bajet Exco</h3>
+        <button type="button" data-close-modal="modal-budget" class="p-1.5 rounded-xl text-zinc-400 hover:bg-zinc-950/5 hover:text-zinc-900">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-budget" class="p-6 space-y-4">
+        <input type="hidden" id="budget-id" />
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_budget_name">Portofolio Exco / Program *</label>
+          <input type="text" required id="budget-name" list="portfolio-datalist" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+          <datalist id="portfolio-datalist"></datalist>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_budget_limit">Peruntukan (RM) *</label>
+            <input type="number" step="1" min="1" required id="budget-limit" placeholder="500" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1" data-i18n="lbl_pic">PIC / Ketua Exco</label>
+            <input type="text" id="budget-pic" class="glass-input w-full px-3.5 py-2 text-sm rounded-2xl" />
+          </div>
+        </div>
+        <div class="pt-3 border-t border-zinc-950/10 flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="modal-budget" class="px-4 py-2 rounded-full text-xs font-semibold text-zinc-600 hover:bg-zinc-950/5" data-i18n="btn_cancel">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-full text-xs font-semibold bg-zinc-950 hover:bg-zinc-800 text-white shadow-md" data-i18n="btn_save">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-modal rounded-3xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-zinc-950 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="font-bold text-zinc-950 text-sm"></h3>
+          <p id="confirm-message" class="text-xs text-zinc-500 mt-1"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" data-close-modal="modal-confirm" class="px-4 py-2 rounded-full text-xs font-semibold text-zinc-600 hover:bg-zinc-950/5" data-i18n="btn_cancel">Batal</button>
+        <button type="button" id="btn-confirm-ok" class="px-4 py-2 rounded-full text-xs font-semibold bg-zinc-950 hover:bg-zinc-800 text-white shadow-md" data-i18n="btn_yes_continue">Ya, Teruskan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-36 lg:bottom-20 right-4 sm:right-6 z-50 translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-zinc-950/92 backdrop-blur-lg text-white px-4 py-3 rounded-2xl shadow-2xl border border-white/15 text-xs sm:text-sm font-medium flex items-center gap-2.5 max-w-sm">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-white shrink-0"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // TETAPAN FIREBASE (Tampal config dari Firebase Console anda di sini untuk
+      // aktifkan Cloud Sync real-time merentas phone & laptop melalui Kod Jemputan)
+      // =========================================================================
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyAZhtUGLxlXJp3rWWLpV7Cx3b2piaNBG8w",
+        authDomain: "bendahari-persatuan.firebaseapp.com",
+        projectId: "bendahari-persatuan",
+        storageBucket: "bendahari-persatuan.firebasestorage.app",
+        messagingSenderId: "525759696270",
+        appId: "1:525759696270:web:4f40e8a796a2b0a43328df",
+        measurementId: "G-LGQNSWCDPT"
+      };
+
+      const SESSION_KEY = 'bendaharipro_session_v5';
+      const LOCAL_WS_PREFIX = 'bendaharipro_ws_';
+      const LANG_KEY = 'bendaharipro_lang_v5';
+
+      const DEFAULT_PORTFOLIOS = [
+        'MT - Yang Di Pertua',
+        'MT - Timbalan Yang Di Pertua',
+        'MT - Setiausaha Agung',
+        'MT - Timbalan Setiausaha',
+        'MT - Bendahari Kehormat',
+        'MT - Bendahari 2',
+        'MT - Ketua Penerangan',
+        'Exco Media dan Digital',
+        'Exco Hubungan Luar dan Alumni',
+        'Exco Keusahawanan dan Tajaan',
+        'Exco 3K (Kebajikan, Kerohanian, Keselamatan)',
+        'Exco Akademik dan Sains Teknologi',
+        'Exco Sukan dan Perpaduan'
+      ];
+
+      const CATEGORIES = {
+        in: ['Yuran Keahlian', 'Geran / Peruntukan', 'Tajaan & Sumbangan', 'Jualan & Kutipan', 'Baki Bawa Hadapan', 'Lain-lain Masuk'],
+        out: ['Makanan & Jamuan', 'Logistik & Pengangkutan', 'Percetakan & Publisiti', 'Hadiah & Sijil', 'Sewaan Tempat / Peralatan', 'Operasi & Alat Tulis', 'Kebajikan Ahli', 'Lain-lain Keluar']
+      };
+
+      const I18N = {
+        ms: {
+          onb_badge: 'Sistem Kewangan Persatuan', onb_title: 'Mula Ruang Persatuan Anda',
+          onb_sub: 'Cipta ruang kosong baru sebagai Bendahari untuk dapatkan Kod Jemputan, atau sertai persatuan sedia ada menggunakan kod.',
+          onb_tab_create: 'Cipta Persatuan (Admin)', onb_tab_join: 'Sertai Guna Kod (Exco)',
+          onb_lbl_admin_name: 'Nama Bendahari / Admin *', onb_sample_opt: 'Muatkan transaksi contoh (biarkan kosong untuk mula RM 0.00)',
+          onb_btn_create: 'Cipta Ruang & Jana Kod Jemputan', onb_lbl_code: 'Kod Jemputan Persatuan *', onb_btn_join: 'Sambung ke Ruang Persatuan',
+          lbl_join_code_short: 'Kod Persatuan', btn_leave_ws: 'Tukar / Keluar Ruang', invite_card_label: 'Kod Jemputan Persatuan',
+          invite_card_sub: 'Kongsikan kod ini kepada Exco anda supaya mereka boleh sertai ruang persatuan ini.', btn_copy_code: 'Salin Kod',
+          nav_dashboard: 'Ringkasan', nav_tx: 'Duit Keluar Masuk', nav_claims: 'Permohonan Exco',
+          nav_budget: 'Bajet Exco', nav_exco: 'Exco & Admin', nav_report: 'Laporan & Audit', nav_profile: 'Profil & Tetapan',
+          mnav_home: 'Ringkas', mnav_tx: 'Lejar', mnav_claims: 'Mohon', mnav_budget: 'Bajet', mnav_exco: 'Exco', mnav_profile: 'Profil',
+          btn_switch_acc: 'Tukar Akaun', btn_logout: 'Log Keluar', fund_all: 'Semua Tabung', fund_persatuan: 'Duit Persatuan', fund_kebajikan: 'Duit Kebajikan', fund_tag_persatuan: 'Persatuan', fund_tag_kebajikan: 'Kebajikan', fund_persatuan_pic: 'Pegang: Bendahari Kehormat', fund_kebajikan_pic: 'Pegang: Bendahari 2', lbl_fund: 'Tabung / Akaun Dana *', opt_fund_persatuan: 'Duit Persatuan (Bendahari Kehormat)', opt_fund_kebajikan: 'Duit Kebajikan (Bendahari 2)', lbl_admin_pin: 'PIN Admin (4–6 digit) *', lbl_admin_pin_verify: 'PIN Keselamatan Admin *', lbl_admin_pin_setting: 'PIN Keselamatan Admin (4–6 digit, untuk lindungi log masuk Admin)', dyn_pin_required: 'Akaun Admin dilindungi. Masukkan PIN Admin untuk log masuk.', dyn_pin_wrong: 'PIN Admin tidak sah. Akses ditolak.', btn_apply_fund: 'Mohon Dana', btn_record_tx: 'Rekod Transaksi', btn_back_admin: 'Tukar ke Akaun Admin',
+          kpi_balance: 'Baki Semasa', kpi_inflow: 'Duit Masuk', kpi_outflow: 'Duit Keluar', kpi_pending: 'Permohonan Menunggu',
+          lbl_bank_short: 'Bank', lbl_cash_short: 'Tunai', btn_review: 'Semak →',
+          chart_cashflow: 'Aliran Tunai Bulanan', chart_cashflow_sub: 'Perbandingan duit masuk dan duit keluar mengikut bulan',
+          chart_category: 'Pecahan Perbelanjaan', chart_category_sub: 'Kategori duit keluar tertinggi', recent_tx: 'Transaksi Terkini',
+          view_all: 'Lihat Semua →', audit_status: 'Status Audit & Resit', audit_status_sub: 'Pastikan setiap transaksi keluar mempunyai bukti resit untuk audit akhir sesi.',
+          receipt_completeness: 'Kelengkapan Resit Keluar', org_summary_title: 'Ringkasan Organisasi:', btn_manage_exco_link: 'Urus Senarai Exco & Admin →',
+          privacy_lock_title: 'Paparan Kewangan Penuh Dihadkan', privacy_lock_desc: 'Mengikut tetapan privasi Bendahari, Exco hanya melihat bajet portofolio Exco sendiri dan status permohonan dana masing-masing.',
+          btn_my_budget: 'Lihat Bajet Exco Saya', btn_my_requests: 'Permohonan Dana Saya',
+          ph_search_tx: 'Cari keterangan, rujukan, exco...', opt_all_types: 'Semua Jenis', opt_inflow: '+ Duit Masuk', opt_outflow: '- Duit Keluar',
+          opt_all_acc: 'Semua Akaun', opt_bank: 'Akaun Bank', opt_cash: 'Tunai Tangan', opt_bank_full: 'Akaun Bank Persatuan', opt_cash_full: 'Tunai Tangan (Petty Cash)',
+          opt_all_receipt: 'Semua Status Resit', opt_has_receipt: 'Ada Resit', opt_no_receipt: 'Tiada Resit',
+          lbl_in_short: 'Masuk', lbl_out_short: 'Keluar', btn_reset_filter: 'Reset Penapis',
+          th_date_ref: 'Tarikh & Rujukan', th_desc_exco: 'Keterangan & Exco', th_category: 'Kategori', th_account: 'Akaun', th_receipt: 'Resit', th_amount: 'Amaun (RM)', th_action: 'Tindakan',
+          empty_tx_title: 'Belum ada transaksi direkodkan', empty_tx_sub: 'Klik butang + Rekod Transaksi di bawah tengah untuk mula merekod.',
+          tab_pending: 'Menunggu', tab_approved: 'Diluluskan', tab_rejected: 'Ditolak', tab_all: 'Semua', btn_new_claim: 'Mohon Dana / Claim', empty_claims: 'Tiada permohonan dalam kategori ini',
+          budget_heading: 'Peruntukan Bajet Mengikut Exco', budget_sub: 'Perbelanjaan dikira automatik daripada transaksi duit keluar yang dipautkan ke Exco.', btn_add_budget: 'Tambah Bajet',
+          exco_list_title: 'Senarai Portofolio Exco Persatuan', exco_list_sub: 'Admin boleh menambah atau mengurus senarai Exco yang digunakan di seluruh sistem.', ph_add_exco: 'Tambah Exco baru...', btn_add_short: '+ Tambah',
+          members_title: 'Ahli Exco & Lantikan Kumpulan Admin', members_sub: 'Lantik Exco yang menyertai ruang ini ke dalam Kumpulan Admin.', btn_add_member: 'Tambah Ahli Exco',
+          th_member_email: 'Ahli & Emel Google', th_portfolio: 'Portofolio Exco', th_role: 'Peranan', th_manage_admin: 'Urus Kumpulan Admin',
+          report_heading: 'Penyata Kewangan & Eksport Data', report_sub: 'Sedia untuk mesyuarat Exco, pembentangan AGM atau semakan juruaudit.', btn_print: 'Cetak Penyata',
+          rep_tag: 'Penyata Aliran Tunai', rep_in_label: 'Jumlah Penerimaan (Masuk)', rep_out_label: 'Jumlah Perbelanjaan (Keluar)', rep_net_label: 'Baki Bersih Semasa',
+          rep_cat_in: 'Ringkasan Kategori Masuk', rep_cat_out: 'Ringkasan Kategori Keluar', rep_bal_split: 'Pecahan Baki', rep_receipt_stat: 'Status Resit Keluar',
+          lbl_display_name: 'Nama Paparan', lbl_portfolio: 'Portofolio / Jawatan', btn_save_profile: 'Simpan Profil',
+          set_lang_title: 'Bahasa Antaramuka (Language)', set_lang_desc: 'Pilih bahasa paparan pilihan anda untuk sistem ini.',
+          set_org_title: 'Tetapan Persatuan & Privasi Exco', set_privacy_title: 'Benarkan Exco lihat baki penuh & keseluruhan lejar',
+          set_privacy_desc: 'Jika ditutup (disyorkan), Exco hanya melihat bajet portofolio sendiri dan permohonan dana masing-masing.',
+          lbl_org_name: 'Nama Persatuan', lbl_session: 'Sesi Kewangan', btn_save_settings: 'Simpan Tetapan', btn_clear_tx: 'Kosongkan Semua Transaksi',
+          modal_google_title: 'Tukar Profil Ahli', modal_google_sub: 'Pilih akaun berdaftar dalam ruang persatuan ini',
+          modal_member_title: 'Tambah Ahli Exco Baru', lbl_fullname: 'Nama Penuh *', lbl_google_email: 'Emel Google *', lbl_exco_portfolio: 'Portofolio Exco *', lbl_access_group: 'Kumpulan Akses *',
+          opt_role_exco: 'Exco Biasa', opt_role_admin: 'Kumpulan Admin', btn_cancel: 'Batal', btn_save: 'Simpan', btn_yes_continue: 'Ya, Teruskan',
+          lbl_amount: 'Amaun (RM) *', lbl_date: 'Tarikh *', lbl_category: 'Kategori *', lbl_account: 'Akaun *', lbl_related_exco: 'Exco / Bajet Berkaitan', lbl_desc: 'Keterangan *', lbl_ref: 'No. Rujukan / Resit', lbl_receipt_saved: 'Bukti resit disimpan', btn_save_tx: 'Simpan Transaksi',
+          modal_claim_title: 'Mohon Dana / Hantar Tuntutan', lbl_claim_type: 'Jenis Permohonan *', opt_advance: 'Permohonan Dana Awal', opt_reimbursement: 'Tuntutan Resit',
+          lbl_requester: 'Nama Pemohon *', lbl_purpose: 'Tujuan / Keterangan *', lbl_claim_ref: 'No. Resit / Akaun Bank Pemohon', btn_submit_claim: 'Hantar Permohonan',
+          modal_approve_title: 'Luluskan & Rekod Bayaran', lbl_pay_from: 'Bayar Menggunakan Akaun:', btn_confirm_approve: 'Sahkan & Rekod Keluar',
+          lbl_budget_name: 'Portofolio Exco / Program *', lbl_budget_limit: 'Peruntukan (RM) *', lbl_pic: 'PIC / Ketua Exco',
+          dyn_records: 'rekod', dyn_need_review: 'perlu semakan', dyn_showing_tx: 'Memaparkan {n} transaksi', dyn_yes: 'Ada', dyn_no: 'Tiada',
+          dyn_no_ref: 'Tiada rujukan', dyn_general: 'Umum / Persatuan', dyn_you: 'Anda', dyn_admin_group: 'Kumpulan Admin', dyn_admin_only: 'Hanya Admin',
+          dyn_make_exco: 'Jadikan Exco', dyn_make_admin: '+ Lantik Admin', dyn_approve_pay: 'Lulus & Bayar', dyn_reject: 'Tolak', dyn_delete: 'Padam',
+          dyn_status_pending: 'Menunggu Semakan', dyn_status_approved: 'Diluluskan & Dibayar', dyn_status_rejected: 'Ditolak',
+          dyn_kind_advance: 'Mohon Dana Awal', dyn_kind_reimb: 'Tuntutan Resit', dyn_waiting_admin: 'Menunggu kelulusan Kumpulan Admin',
+          dyn_recorded_in: 'Direkod dalam lejar', dyn_not_approved: 'Permohonan tidak diluluskan', dyn_used: 'Digunakan', dyn_budget: 'Bajet',
+          dyn_over_budget: 'Melebihi bajet sebanyak', dyn_remaining: 'Baki peruntukan', dyn_my_exco_bal: 'Baki Bajet Exco Saya',
+          dyn_my_alloc: 'Peruntukan Exco anda', dyn_my_spent: 'Telah dibelanjakan', dyn_all_receipts_ok: 'Semua transaksi keluar lengkap dengan bukti resit.',
+          dyn_missing_receipts: '{n} transaksi keluar masih tiada bukti resit.', dyn_generated_on: 'Dijana pada', dyn_prepared_by: 'Disediakan oleh Bendahari',
+          dyn_no_records: 'Belum ada rekod.', dyn_new_tx: 'Rekod Transaksi Baru', dyn_edit_tx: 'Edit Transaksi', dyn_new_bg: 'Tambah Bajet Exco', dyn_edit_bg: 'Edit Bajet Exco',
+          dyn_scope_tx: 'Paparan dihadkan kepada transaksi berkait dengan {p} sahaja.', dyn_exco_mod_open: 'Mod Exco ({u} • {p}): Akses telus aktif.',
+          dyn_exco_mod_priv: 'Mod Exco ({u} • {p}): Mod privasi aktif — anda melihat bajet & permohonan Exco anda sahaja.',
+          dyn_code_copied: 'Kod jemputan disalin: {c}', dyn_code_not_found: 'Kod persatuan tidak ditemui. Pastikan kod tepat atau Firebase sudah disambung.',
+          tab_meta: {
+            dashboard: ['Ringkasan Kewangan', 'Pantau aliran tunai, permohonan exco dan bajet persatuan'],
+            transaksi: ['Rekod Duit Keluar Masuk', 'Lejar transaksi akaun bank dan tunai tangan persatuan'],
+            tuntutan: ['Permohonan Dana & Tuntutan Exco', 'Exco mohon dana awal atau tuntut resit untuk semakan Admin'],
+            bajet: ['Bajet Exco & Program', 'Kawal had peruntukan setiap portofolio Exco'],
+            akses: ['Exco & Kumpulan Admin', 'Urus kod jemputan, portofolio Exco dan lantikan Admin'],
+            laporan: ['Laporan & Audit', 'Penyata kewangan ringkas, status resit dan eksport data'],
+            profil: ['Profil & Tetapan', 'Urus profil, bahasa dan kawalan privasi Exco']
+          }
+        },
+        en: {
+          onb_badge: 'Association Finance System', onb_title: 'Start Your Association Space',
+          onb_sub: 'Create a fresh empty workspace as Treasurer to generate an Invite Code, or join an existing association using a code.',
+          onb_tab_create: 'Create Workspace (Admin)', onb_tab_join: 'Join with Code (Exco)',
+          onb_lbl_admin_name: 'Treasurer / Admin Name *', onb_sample_opt: 'Load sample transactions (leave unchecked to start at RM 0.00)',
+          onb_btn_create: 'Create Space & Generate Code', onb_lbl_code: 'Association Invite Code *', onb_btn_join: 'Connect to Workspace',
+          lbl_join_code_short: 'Invite Code', btn_leave_ws: 'Switch / Leave Space', invite_card_label: 'Association Invite Code',
+          invite_card_sub: 'Share this code with your Exco members so they can connect to this workspace.', btn_copy_code: 'Copy Code',
+          nav_dashboard: 'Overview', nav_tx: 'Cash Ledger', nav_claims: 'Exco Requests',
+          nav_budget: 'Exco Budgets', nav_exco: 'Exco & Admins', nav_report: 'Reports & Audit', nav_profile: 'Profile & Settings',
+          mnav_home: 'Home', mnav_tx: 'Ledger', mnav_claims: 'Claims', mnav_budget: 'Budget', mnav_exco: 'Exco', mnav_profile: 'Profile',
+          btn_switch_acc: 'Switch Account', btn_logout: 'Sign Out', fund_all: 'All Funds', fund_persatuan: 'Association Fund', fund_kebajikan: 'Welfare Fund', fund_tag_persatuan: 'Association', fund_tag_kebajikan: 'Welfare', fund_persatuan_pic: 'Held by: Honorary Treasurer', fund_kebajikan_pic: 'Held by: Treasurer 2', lbl_fund: 'Fund Account *', opt_fund_persatuan: 'Association Fund (Honorary Treasurer)', opt_fund_kebajikan: 'Welfare Fund (Treasurer 2)', lbl_admin_pin: 'Admin PIN (4–6 digits) *', lbl_admin_pin_verify: 'Admin Security PIN *', lbl_admin_pin_setting: 'Admin Security PIN (4–6 digits, protects Admin login)', dyn_pin_required: 'Admin account is protected. Enter Admin PIN to sign in.', dyn_pin_wrong: 'Invalid Admin PIN. Access denied.', btn_apply_fund: 'Apply Fund', btn_record_tx: 'Record Transaction', btn_back_admin: 'Switch to Admin',
+          kpi_balance: 'Current Balance', kpi_inflow: 'Money In', kpi_outflow: 'Money Out', kpi_pending: 'Pending Requests',
+          lbl_bank_short: 'Bank', lbl_cash_short: 'Cash', btn_review: 'Review →',
+          chart_cashflow: 'Monthly Cash Flow', chart_cashflow_sub: 'Monthly comparison of incoming and outgoing funds',
+          chart_category: 'Expense Breakdown', chart_category_sub: 'Top outgoing spending categories', recent_tx: 'Recent Transactions',
+          view_all: 'View All →', audit_status: 'Audit & Receipt Status', audit_status_sub: 'Ensure every outgoing transaction has a saved receipt for end-of-term audit.',
+          receipt_completeness: 'Outgoing Receipt Coverage', org_summary_title: 'Organization Summary:', btn_manage_exco_link: 'Manage Exco & Admins →',
+          privacy_lock_title: 'Full Financial View Restricted', privacy_lock_desc: 'Per Treasurer privacy settings, Exco members only see their own portfolio budget and fund requests.',
+          btn_my_budget: 'View My Exco Budget', btn_my_requests: 'My Fund Requests',
+          ph_search_tx: 'Search description, reference, exco...', opt_all_types: 'All Types', opt_inflow: '+ Money In', opt_outflow: '- Money Out',
+          opt_all_acc: 'All Accounts', opt_bank: 'Bank Account', opt_cash: 'Petty Cash', opt_bank_full: 'Association Bank Account', opt_cash_full: 'Petty Cash (On Hand)',
+          opt_all_receipt: 'All Receipt Status', opt_has_receipt: 'Has Receipt', opt_no_receipt: 'Missing Receipt',
+          lbl_in_short: 'In', lbl_out_short: 'Out', btn_reset_filter: 'Reset Filters',
+          th_date_ref: 'Date & Reference', th_desc_exco: 'Description & Exco', th_category: 'Category', th_account: 'Account', th_receipt: 'Receipt', th_amount: 'Amount (RM)', th_action: 'Actions',
+          empty_tx_title: 'No transactions recorded yet', empty_tx_sub: 'Click the + Record Transaction button at the bottom center to start.',
+          tab_pending: 'Pending', tab_approved: 'Approved', tab_rejected: 'Rejected', tab_all: 'All', btn_new_claim: 'Apply Fund / Claim', empty_claims: 'No requests in this category',
+          budget_heading: 'Budget Allocation by Exco', budget_sub: 'Spending is automatically calculated from outgoing transactions linked to each Exco.', btn_add_budget: 'Add Budget',
+          exco_list_title: 'Association Exco Portfolios', exco_list_sub: 'Admins can add or manage the Exco portfolios used across the system.', ph_add_exco: 'Add new Exco...', btn_add_short: '+ Add',
+          members_title: 'Exco Members & Admin Group', members_sub: 'Promote joined Exco members into the Admin Group anytime.', btn_add_member: 'Add Exco Member',
+          th_member_email: 'Member & Google Email', th_portfolio: 'Exco Portfolio', th_role: 'Role', th_manage_admin: 'Manage Admin Group',
+          report_heading: 'Financial Statement & Export', report_sub: 'Ready for Exco meetings, AGM presentations, or auditor reviews.', btn_print: 'Print Statement',
+          rep_tag: 'Cash Flow Statement', rep_in_label: 'Total Receipts (Money In)', rep_out_label: 'Total Expenses (Money Out)', rep_net_label: 'Current Net Balance',
+          rep_cat_in: 'Summary by Income Category', rep_cat_out: 'Summary by Expense Category', rep_bal_split: 'Balance Split', rep_receipt_stat: 'Outgoing Receipt Status',
+          lbl_display_name: 'Display Name', lbl_portfolio: 'Portfolio / Role', btn_save_profile: 'Save Profile',
+          set_lang_title: 'Interface Language', set_lang_desc: 'Choose your preferred display language for the system.',
+          set_org_title: 'Organization & Exco Privacy', set_privacy_title: 'Allow Exco to view full balance & entire ledger',
+          set_privacy_desc: 'When disabled (recommended), Exco members only view their own portfolio budget and fund requests.',
+          lbl_org_name: 'Association Name', lbl_session: 'Financial Term', btn_save_settings: 'Save Settings', btn_clear_tx: 'Clear All Transactions',
+          modal_google_title: 'Switch Member Profile', modal_google_sub: 'Select a registered member in this workspace',
+          modal_member_title: 'Add New Exco Member', lbl_fullname: 'Full Name *', lbl_google_email: 'Google Email *', lbl_exco_portfolio: 'Exco Portfolio *', lbl_access_group: 'Access Group *',
+          opt_role_exco: 'Exco Member', opt_role_admin: 'Admin Group', btn_cancel: 'Cancel', btn_save: 'Save', btn_yes_continue: 'Yes, Continue',
+          lbl_amount: 'Amount (RM) *', lbl_date: 'Date *', lbl_category: 'Category *', lbl_account: 'Account *', lbl_related_exco: 'Related Exco / Budget', lbl_desc: 'Description *', lbl_ref: 'Reference / Receipt No.', lbl_receipt_saved: 'Receipt proof saved', btn_save_tx: 'Save Transaction',
+          modal_claim_title: 'Apply Fund / Submit Claim', lbl_claim_type: 'Request Type *', opt_advance: 'Advance Fund Application', opt_reimbursement: 'Receipt Reimbursement Claim',
+          lbl_requester: 'Applicant Name *', lbl_purpose: 'Purpose / Description *', lbl_claim_ref: 'Receipt No. / Bank Account', btn_submit_claim: 'Submit Request',
+          modal_approve_title: 'Approve & Record Payout', lbl_pay_from: 'Pay From Account:', btn_confirm_approve: 'Confirm & Record Outflow',
+          lbl_budget_name: 'Exco Portfolio / Program *', lbl_budget_limit: 'Budget Limit (RM) *', lbl_pic: 'PIC / Exco Lead',
+          dyn_records: 'records', dyn_need_review: 'pending review', dyn_showing_tx: 'Showing {n} transactions', dyn_yes: 'Yes', dyn_no: 'No',
+          dyn_no_ref: 'No reference', dyn_general: 'General / Association', dyn_you: 'You', dyn_admin_group: 'Admin Group', dyn_admin_only: 'Admin Only',
+          dyn_make_exco: 'Set as Exco', dyn_make_admin: '+ Make Admin', dyn_approve_pay: 'Approve & Pay', dyn_reject: 'Reject', dyn_delete: 'Delete',
+          dyn_status_pending: 'Pending Review', dyn_status_approved: 'Approved & Paid', dyn_status_rejected: 'Rejected',
+          dyn_kind_advance: 'Fund Advance', dyn_kind_reimb: 'Receipt Claim', dyn_waiting_admin: 'Awaiting Admin Group approval',
+          dyn_recorded_in: 'Recorded in ledger', dyn_not_approved: 'Request not approved', dyn_used: 'Spent', dyn_budget: 'Budget',
+          dyn_over_budget: 'Over budget by', dyn_remaining: 'Remaining budget', dyn_my_exco_bal: 'My Exco Budget Balance',
+          dyn_my_alloc: 'Your Exco allocation', dyn_my_spent: 'Spent so far', dyn_all_receipts_ok: 'All outgoing transactions have saved receipts.',
+          dyn_missing_receipts: '{n} outgoing transaction(s) still missing receipt proof.', dyn_generated_on: 'Generated on', dyn_prepared_by: 'Prepared by Treasurer',
+          dyn_no_records: 'No records yet.', dyn_new_tx: 'Record New Transaction', dyn_edit_tx: 'Edit Transaction', dyn_new_bg: 'Add Exco Budget', dyn_edit_bg: 'Edit Exco Budget',
+          dyn_scope_tx: 'View is scoped only to transactions linked to {p}.', dyn_exco_mod_open: 'Exco Mode ({u} • {p}): Transparent view enabled.',
+          dyn_exco_mod_priv: 'Exco Mode ({u} • {p}): Privacy mode active — viewing your own Exco budget & requests only.',
+          dyn_code_copied: 'Invite code copied: {c}', dyn_code_not_found: 'Workspace code not found. Check the code or make sure Firebase is connected.',
+          tab_meta: {
+            dashboard: ['Financial Overview', 'Monitor cash flow, Exco requests, and association budgets'],
+            transaksi: ['Cash In & Out Ledger', 'Full ledger of association bank and petty cash transactions'],
+            tuntutan: ['Exco Fund Requests & Claims', 'Submit advance fund applications or receipt reimbursements'],
+            bajet: ['Exco Budgets', 'Track budget allocation and actual spending per Exco'],
+            akses: ['Exco & Admin Group', 'Manage invite code, Exco portfolios, and Admin access'],
+            laporan: ['Reports & Audit', 'Financial summary statement, receipt audit, and data export'],
+            profil: ['Profile & Settings', 'Manage your profile, interface language, and Exco privacy']
+          }
+        },
+        id: {
+          onb_badge: 'Sistem Keuangan Organisasi', onb_title: 'Mulai Ruang Organisasi Anda',
+          onb_sub: 'Buat ruang kosong baru sebagai Bendahara untuk mendapatkan Kode Undangan, atau gabung menggunakan kode.',
+          onb_tab_create: 'Buat Ruang (Admin)', onb_tab_join: 'Gabung Pakai Kode (Exco)',
+          onb_lbl_admin_name: 'Nama Bendahara / Admin *', onb_sample_opt: 'Muat data contoh (biarkan kosong untuk mulai RM 0.00)',
+          onb_btn_create: 'Buat Ruang & Kode Undangan', onb_lbl_code: 'Kode Undangan Organisasi *', onb_btn_join: 'Masuk ke Ruang Organisasi',
+          lbl_join_code_short: 'Kode Ruang', btn_leave_ws: 'Ganti / Keluar Ruang', invite_card_label: 'Kode Undangan Organisasi',
+          invite_card_sub: 'Bagikan kode ini ke anggota Exco agar mereka dapat terhubung ke ruang ini.', btn_copy_code: 'Salin Kode',
+          nav_dashboard: 'Ringkasan', nav_tx: 'Kas Masuk Keluar', nav_claims: 'Pengajuan Exco',
+          nav_budget: 'Anggaran Exco', nav_exco: 'Exco & Admin', nav_report: 'Laporan & Audit', nav_profile: 'Profil & Pengaturan',
+          mnav_home: 'Ringkas', mnav_tx: 'Kas', mnav_claims: 'Ajukan', mnav_budget: 'Anggaran', mnav_exco: 'Exco', mnav_profile: 'Profil',
+          btn_switch_acc: 'Ganti Akun', btn_logout: 'Keluar', fund_all: 'Semua Dana', fund_persatuan: 'Dana Organisasi', fund_kebajikan: 'Dana Kesejahteraan', fund_tag_persatuan: 'Organisasi', fund_tag_kebajikan: 'Kesejahteraan', fund_persatuan_pic: 'Dipegang: Bendahara 1', fund_kebajikan_pic: 'Dipegang: Bendahara 2', lbl_fund: 'Akun Dana *', opt_fund_persatuan: 'Dana Organisasi (Bendahara 1)', opt_fund_kebajikan: 'Dana Kesejahteraan (Bendahara 2)', lbl_admin_pin: 'PIN Admin (4–6 digit) *', lbl_admin_pin_verify: 'PIN Keamanan Admin *', lbl_admin_pin_setting: 'PIN Keamanan Admin (4–6 digit, melindungi login Admin)', dyn_pin_required: 'Akun Admin dilindungi. Masukkan PIN Admin untuk masuk.', dyn_pin_wrong: 'PIN Admin salah. Akses ditolak.', btn_apply_fund: 'Ajukan Dana', btn_record_tx: 'Catat Transaksi', btn_back_admin: 'Kembali ke Admin',
+          kpi_balance: 'Saldo Saat Ini', kpi_inflow: 'Dana Masuk', kpi_outflow: 'Dana Keluar', kpi_pending: 'Menunggu Persetujuan',
+          lbl_bank_short: 'Bank', lbl_cash_short: 'Tunai', btn_review: 'Tinjau →',
+          chart_cashflow: 'Arus Kas Bulanan', chart_cashflow_sub: 'Perbandingan dana masuk dan keluar per bulan',
+          chart_category: 'Rincian Pengeluaran', chart_category_sub: 'Kategori pengeluaran tertinggi', recent_tx: 'Transaksi Terbaru',
+          view_all: 'Lihat Semua →', audit_status: 'Status Audit & Bukti', audit_status_sub: 'Pastikan setiap transaksi keluar memiliki bukti struk.',
+          receipt_completeness: 'Kelengkapan Bukti Keluar', org_summary_title: 'Ringkasan Organisasi:', btn_manage_exco_link: 'Kelola Exco & Admin →',
+          privacy_lock_title: 'Tampilan Keuangan Penuh Dibatasi', privacy_lock_desc: 'Sesuai privasi Bendahara, Exco hanya melihat anggaran bidang sendiri dan pengajuan dananya.',
+          btn_my_budget: 'Lihat Anggaran Saya', btn_my_requests: 'Pengajuan Dana Saya',
+          ph_search_tx: 'Cari keterangan, referensi, exco...', opt_all_types: 'Semua Jenis', opt_inflow: '+ Dana Masuk', opt_outflow: '- Dana Keluar',
+          opt_all_acc: 'Semua Akun', opt_bank: 'Rekening Bank', opt_cash: 'Kas Tunai', opt_bank_full: 'Rekening Bank Organisasi', opt_cash_full: 'Kas Tunai (Petty Cash)',
+          opt_all_receipt: 'Semua Status Bukti', opt_has_receipt: 'Ada Bukti', opt_no_receipt: 'Tanpa Bukti',
+          lbl_in_short: 'Masuk', lbl_out_short: 'Keluar', btn_reset_filter: 'Reset Filter',
+          th_date_ref: 'Tanggal & Referensi', th_desc_exco: 'Keterangan & Exco', th_category: 'Kategori', th_account: 'Akun', th_receipt: 'Bukti', th_amount: 'Jumlah (RM)', th_action: 'Aksi',
+          empty_tx_title: 'Belum ada transaksi dicatat', empty_tx_sub: 'Klik tombol + Catat Transaksi di bawah tengah untuk mulai.',
+          tab_pending: 'Menunggu', tab_approved: 'Disetujui', tab_rejected: 'Ditolak', tab_all: 'Semua', btn_new_claim: 'Ajukan Dana / Klaim', empty_claims: 'Tidak ada pengajuan di kategori ini',
+          budget_heading: 'Alokasi Anggaran per Exco', budget_sub: 'Pengeluaran dihitung otomatis dari transaksi keluar yang terhubung ke Exco.', btn_add_budget: 'Tambah Anggaran',
+          exco_list_title: 'Daftar Bidang Exco Organisasi', exco_list_sub: 'Admin dapat menambah atau mengelola daftar Exco.', ph_add_exco: 'Tambah Exco baru...', btn_add_short: '+ Tambah',
+          members_title: 'Anggota Exco & Grup Admin', members_sub: 'Tunjuk Exco yang bergabung ke dalam Grup Admin.', btn_add_member: 'Tambah Anggota',
+          th_member_email: 'Anggota & Email Google', th_portfolio: 'Bidang Exco', th_role: 'Peran', th_manage_admin: 'Kelola Grup Admin',
+          report_heading: 'Laporan Keuangan & Ekspor', report_sub: 'Siap untuk rapat Exco atau audit.', btn_print: 'Cetak Laporan',
+          rep_tag: 'Laporan Arus Kas', rep_in_label: 'Total Penerimaan (Masuk)', rep_out_label: 'Total Pengeluaran (Keluar)', rep_net_label: 'Saldo Bersih Saat Ini',
+          rep_cat_in: 'Ringkasan Kategori Masuk', rep_cat_out: 'Ringkasan Kategori Keluar', rep_bal_split: 'Rincian Saldo', rep_receipt_stat: 'Status Bukti Keluar',
+          lbl_display_name: 'Nama Tampilan', lbl_portfolio: 'Bidang / Jabatan', btn_save_profile: 'Simpan Profil',
+          set_lang_title: 'Bahasa Antarmuka', set_lang_desc: 'Pilih bahasa tampilan yang Anda inginkan.',
+          set_org_title: 'Pengaturan Organisasi & Privasi', set_privacy_title: 'Izinkan Exco melihat saldo penuh & seluruh kas',
+          set_privacy_desc: 'Jika dimatikan (disarankan), Exco hanya melihat anggaran bidang sendiri.',
+          lbl_org_name: 'Nama Organisasi', lbl_session: 'Periode Keuangan', btn_save_settings: 'Simpan Pengaturan', btn_clear_tx: 'Kosongkan Semua Transaksi',
+          modal_google_title: 'Ganti Profil Anggota', modal_google_sub: 'Pilih akun terdaftar di ruang ini',
+          modal_member_title: 'Tambah Anggota Exco', lbl_fullname: 'Nama Lengkap *', lbl_google_email: 'Email Google *', lbl_exco_portfolio: 'Bidang Exco *', lbl_access_group: 'Grup Akses *',
+          opt_role_exco: 'Exco Biasa', opt_role_admin: 'Grup Admin', btn_cancel: 'Batal', btn_save: 'Simpan', btn_yes_continue: 'Ya, Lanjutkan',
+          lbl_amount: 'Jumlah (RM) *', lbl_date: 'Tanggal *', lbl_category: 'Kategori *', lbl_account: 'Akun *', lbl_related_exco: 'Exco / Anggaran Terkait', lbl_desc: 'Keterangan *', lbl_ref: 'No. Referensi / Struk', lbl_receipt_saved: 'Bukti struk tersimpan', btn_save_tx: 'Simpan Transaksi',
+          modal_claim_title: 'Ajukan Dana / Klaim', lbl_claim_type: 'Jenis Pengajuan *', opt_advance: 'Pengajuan Dana Awal', opt_reimbursement: 'Klaim Struk Belanja',
+          lbl_requester: 'Nama Pemohon *', lbl_purpose: 'Tujuan / Keterangan *', lbl_claim_ref: 'No. Struk / Rekening Bank', btn_submit_claim: 'Kirim Pengajuan',
+          modal_approve_title: 'Setujui & Catat Pembayaran', lbl_pay_from: 'Bayar Dari Akun:', btn_confirm_approve: 'Konfirmasi & Catat Keluar',
+          lbl_budget_name: 'Bidang Exco / Program *', lbl_budget_limit: 'Batas Anggaran (RM) *', lbl_pic: 'PIC / Koordinator',
+          dyn_records: 'catatan', dyn_need_review: 'perlu ditinjau', dyn_showing_tx: 'Menampilkan {n} transaksi', dyn_yes: 'Ada', dyn_no: 'Tidak',
+          dyn_no_ref: 'Tanpa referensi', dyn_general: 'Umum / Organisasi', dyn_you: 'Anda', dyn_admin_group: 'Grup Admin', dyn_admin_only: 'Khusus Admin',
+          dyn_make_exco: 'Jadikan Exco', dyn_make_admin: '+ Jadikan Admin', dyn_approve_pay: 'Setujui & Bayar', dyn_reject: 'Tolak', dyn_delete: 'Hapus',
+          dyn_status_pending: 'Menunggu Tinjauan', dyn_status_approved: 'Disetujui & Dibayar', dyn_status_rejected: 'Ditolak',
+          dyn_kind_advance: 'Dana Awal', dyn_kind_reimb: 'Klaim Struk', dyn_waiting_admin: 'Menunggu persetujuan Grup Admin',
+          dyn_recorded_in: 'Tercatat di kas', dyn_not_approved: 'Pengajuan tidak disetujui', dyn_used: 'Terpakai', dyn_budget: 'Anggaran',
+          dyn_over_budget: 'Melebihi anggaran sebesar', dyn_remaining: 'Sisa anggaran', dyn_my_exco_bal: 'Sisa Anggaran Exco Saya',
+          dyn_my_alloc: 'Alokasi Exco Anda', dyn_my_spent: 'Telah digunakan', dyn_all_receipts_ok: 'Semua transaksi keluar memiliki bukti struk.',
+          dyn_missing_receipts: '{n} transaksi keluar belum memiliki bukti struk.', dyn_generated_on: 'Dibuat pada', dyn_prepared_by: 'Disiapkan oleh Bendahara',
+          dyn_no_records: 'Belum ada data.', dyn_new_tx: 'Catat Transaksi Baru', dyn_edit_tx: 'Edit Transaksi', dyn_new_bg: 'Tambah Anggaran Exco', dyn_edit_bg: 'Edit Anggaran Exco',
+          dyn_scope_tx: 'Tampilan dibatasi pada transaksi terkait {p}.', dyn_exco_mod_open: 'Mode Exco ({u} • {p}): Akses transparan aktif.',
+          dyn_exco_mod_priv: 'Mode Exco ({u} • {p}): Mode privasi aktif.',
+          dyn_code_copied: 'Kode undangan disalin: {c}', dyn_code_not_found: 'Kode organisasi tidak ditemukan.',
+          tab_meta: {
+            dashboard: ['Ringkasan Keuangan', 'Pantau arus kas, pengajuan Exco, dan anggaran'],
+            transaksi: ['Buku Kas Masuk & Keluar', 'Catatan lengkap transaksi bank dan kas tunai'],
+            tuntutan: ['Pengajuan Dana & Klaim Exco', 'Pengajuan dana awal atau klaim struk belanja'],
+            bajet: ['Anggaran Exco', 'Pantau batas anggaran setiap bidang Exco'],
+            akses: ['Exco & Grup Admin', 'Kelola kode undangan, daftar Exco, dan grup Admin'],
+            laporan: ['Laporan & Audit', 'Laporan keuangan ringkas dan ekspor data'],
+            profil: ['Profil & Pengaturan', 'Atur profil, bahasa, dan privasi Exco']
+          }
+        },
+        zh: {
+          onb_badge: '协会财务管理系统', onb_title: '创建您的协会财务空间',
+          onb_sub: '以财政身份创建全新的空白空间并获取邀请码，或使用邀请码加入现有协会。',
+          onb_tab_create: '创建空间 (管理员)', onb_tab_join: '输入邀请码加入 (执委)',
+          onb_lbl_admin_name: '财政 / 管理员姓名 *', onb_sample_opt: '加载示例数据（不勾选则从 RM 0.00 开始）',
+          onb_btn_create: '创建空间并生成邀请码', onb_lbl_code: '协会邀请码 *', onb_btn_join: '连接到协会空间',
+          lbl_join_code_short: '邀请码', btn_leave_ws: '切换 / 退出空间', invite_card_label: '协会专属邀请码',
+          invite_card_sub: '将此邀请码分享给执委，他们即可加入此协会空间。', btn_copy_code: '复制邀请码',
+          nav_dashboard: '总览', nav_tx: '收支账本', nav_claims: '执委申请',
+          nav_budget: '部门预算', nav_exco: '执委与管理', nav_report: '报表与审计', nav_profile: '个人与设置',
+          mnav_home: '总览', mnav_tx: '账本', mnav_claims: '申请', mnav_budget: '预算', mnav_exco: '执委', mnav_profile: '设置',
+          btn_switch_acc: '切换账号', btn_logout: '退出登录', fund_all: '全部基金', fund_persatuan: '协会基金', fund_kebajikan: '福利基金', fund_tag_persatuan: '协会', fund_tag_kebajikan: '福利', fund_persatuan_pic: '负责人：名誉财政', fund_kebajikan_pic: '负责人：副财政', lbl_fund: '基金账户 *', opt_fund_persatuan: '协会基金（名誉财政）', opt_fund_kebajikan: '福利基金（副财政）', lbl_admin_pin: '管理员 PIN (4–6位数字) *', lbl_admin_pin_verify: '管理员安全 PIN *', lbl_admin_pin_setting: '管理员安全 PIN (4–6位数字，保护管理员登录)', dyn_pin_required: '管理员账号受保护，请输入管理员 PIN 登录。', dyn_pin_wrong: '管理员 PIN 错误，拒绝访问。', btn_apply_fund: '申请拨款', btn_record_tx: '记录交易', btn_back_admin: '切换回管理员',
+          kpi_balance: '当前余额', kpi_inflow: '总收入', kpi_outflow: '总支出', kpi_pending: '待审批申请',
+          lbl_bank_short: '银行', lbl_cash_short: '现金', btn_review: '查看 →',
+          chart_cashflow: '月度现金流', chart_cashflow_sub: '每月收入与支出对比',
+          chart_category: '支出分类', chart_category_sub: '主要支出类别占比', recent_tx: '最近交易',
+          view_all: '查看全部 →', audit_status: '审计与收据状态', audit_status_sub: '确保每笔支出都有收据凭证，便于届末审计。',
+          receipt_completeness: '支出收据完整度', org_summary_title: '组织概览：', btn_manage_exco_link: '管理执委与管理员 →',
+          privacy_lock_title: '完整财务视图已受限', privacy_lock_desc: '根据财政隐私设置，执委仅能查看所属部门预算及个人拨款申请。',
+          btn_my_budget: '查看我的部门预算', btn_my_requests: '我的资金申请',
+          ph_search_tx: '搜索说明、单号、执委部门...', opt_all_types: '全部类型', opt_inflow: '+ 收入', opt_outflow: '- 支出',
+          opt_all_acc: '全部账户', opt_bank: '银行账户', opt_cash: '零用现金', opt_bank_full: '协会银行账户', opt_cash_full: '零用现金 (Petty Cash)',
+          opt_all_receipt: '全部收据状态', opt_has_receipt: '有收据', opt_no_receipt: '缺少收据',
+          lbl_in_short: '收入', lbl_out_short: '支出', btn_reset_filter: '重置筛选',
+          th_date_ref: '日期与单号', th_desc_exco: '说明与执委部门', th_category: '类别', th_account: '账户', th_receipt: '收据', th_amount: '金额 (RM)', th_action: '操作',
+          empty_tx_title: '暂无交易记录', empty_tx_sub: '点击底部中央的 + 记录交易 按钮开始记账。',
+          tab_pending: '待审', tab_approved: '已批准', tab_rejected: '已拒绝', tab_all: '全部', btn_new_claim: '申请拨款 / 报销', empty_claims: '该分类下暂无申请',
+          budget_heading: '各执委部门预算', budget_sub: '支出金额将根据关联的支出交易自动统计。', btn_add_budget: '新增预算',
+          exco_list_title: '协会执委部门列表', exco_list_sub: '管理员可随时添加或管理系统中的执委部门。', ph_add_exco: '添加新执委部门...', btn_add_short: '+ 添加',
+          members_title: '执委成员与管理员组', members_sub: '随时将加入的执委提升为管理员组。', btn_add_member: '添加执委成员',
+          th_member_email: '成员与 Google 邮箱', th_portfolio: '所属执委部门', th_role: '角色', th_manage_admin: '管理员权限管理',
+          report_heading: '财务报表与数据导出', report_sub: '适用于执委会议、年度大会及审计核对。', btn_print: '打印报表',
+          rep_tag: '现金流量表', rep_in_label: '总收入', rep_out_label: '总支出', rep_net_label: '当前净余额',
+          rep_cat_in: '收入分类汇总', rep_cat_out: '支出分类汇总', rep_bal_split: '余额分布', rep_receipt_stat: '支出收据状态',
+          lbl_display_name: '显示名称', lbl_portfolio: '所属执委部门', btn_save_profile: '保存资料',
+          set_lang_title: '界面语言', set_lang_desc: '选择系统显示语言。',
+          set_org_title: '组织与权限隐私设置', set_privacy_title: '允许执委查看总余额与完整账本',
+          set_privacy_desc: '关闭时（推荐），执委仅能查看所属部门的预算与个人申请。',
+          lbl_org_name: '协会名称', lbl_session: '财务届次', btn_save_settings: '保存设置', btn_clear_tx: '清空所有交易记录',
+          modal_google_title: '切换成员资料', modal_google_sub: '选择此空间中的已注册成员',
+          modal_member_title: '添加新执委成员', lbl_fullname: '姓名 *', lbl_google_email: 'Google 邮箱 *', lbl_exco_portfolio: '所属执委部门 *', lbl_access_group: '权限组 *',
+          opt_role_exco: '普通执委', opt_role_admin: '管理员组', btn_cancel: '取消', btn_save: '保存', btn_yes_continue: '确认继续',
+          lbl_amount: '金额 (RM) *', lbl_date: '日期 *', lbl_category: '类别 *', lbl_account: '账户 *', lbl_related_exco: '关联执委 / 预算', lbl_desc: '说明 *', lbl_ref: '参考号 / 收据号', lbl_receipt_saved: '已保存收据凭证', btn_save_tx: '保存交易',
+          modal_claim_title: '申请拨款 / 提交报销', lbl_claim_type: '申请类型 *', opt_advance: '活动预支申请', opt_reimbursement: '收据报销申请',
+          lbl_requester: '申请人 *', lbl_purpose: '用途 / 说明 *', lbl_claim_ref: '收据号 / 收款银行账号', btn_submit_claim: '提交申请',
+          modal_approve_title: '批准并记录付款', lbl_pay_from: '付款账户：', btn_confirm_approve: '确认并记入支出',
+          lbl_budget_name: '执委部门 / 项目 *', lbl_budget_limit: '预算额度 (RM) *', lbl_pic: '负责人 (PIC)',
+          dyn_records: '条记录', dyn_need_review: '待审核', dyn_showing_tx: '共显示 {n} 条交易', dyn_yes: '有', dyn_no: '无',
+          dyn_no_ref: '无参考号', dyn_general: '通用 / 协会', dyn_you: '你', dyn_admin_group: '管理员组', dyn_admin_only: '仅限管理员',
+          dyn_make_exco: '设为执委', dyn_make_admin: '+ 设为管理员', dyn_approve_pay: '批准并付款', dyn_reject: '拒绝', dyn_delete: '删除',
+          dyn_status_pending: '待审核', dyn_status_approved: '已批准并付款', dyn_status_rejected: '已拒绝',
+          dyn_kind_advance: '预支拨款', dyn_kind_reimb: '收据报销', dyn_waiting_admin: '等待管理员组审批',
+          dyn_recorded_in: '已记入账本', dyn_not_approved: '申请未通过', dyn_used: '已用', dyn_budget: '预算',
+          dyn_over_budget: '超出预算', dyn_remaining: '剩余预算', dyn_my_exco_bal: '我的部门预算余额',
+          dyn_my_alloc: '部门预算总额', dyn_my_spent: '已支出', dyn_all_receipts_ok: '所有支出均已附带收据凭证。',
+          dyn_missing_receipts: '仍有 {n} 笔支出缺少收据凭证。', dyn_generated_on: '生成日期', dyn_prepared_by: '由财政编制',
+          dyn_no_records: '暂无记录。', dyn_new_tx: '记录新交易', dyn_edit_tx: '编辑交易', dyn_new_bg: '新增部门预算', dyn_edit_bg: '编辑部门预算',
+          dyn_scope_tx: '当前仅显示与 {p} 相关的交易记录。', dyn_exco_mod_open: '执委模式 ({u} • {p})：透明查看已开启。',
+          dyn_exco_mod_priv: '执委模式 ({u} • {p})：隐私模式已开启。',
+          dyn_code_copied: '已复制邀请码：{c}', dyn_code_not_found: '未找到该邀请码对应的协会空间。',
+          tab_meta: {
+            dashboard: ['财务总览', '监控协会现金流、执委拨款申请及部门预算'],
+            transaksi: ['收支明细账本', '协会银行账户与零用金的完整记录'],
+            tuntutan: ['执委拨款与报销', '提交活动预支申请或收据报销'],
+            bajet: ['执委部门预算', '实时追踪各执委部门预算使用进度'],
+            akses: ['执委与管理员组', '管理邀请码、执委部门及管理员组权限'],
+            laporan: ['财务报表与审计', '生成财务摘要报表并导出数据'],
+            profil: ['个人资料与设置', '管理账号、界面语言与执委查看权限']
+          }
+        }
+      };
+
+      // ==================== FIREBASE INIT (OPTIONAL CLOUD SYNC) ====================
+      let db = null;
+      let unsubSnapshot = null;
+      const isCloudEnabled = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && typeof firebase !== 'undefined');
+      if (isCloudEnabled) {
+        try {
+          if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+          db = firebase.firestore();
+        } catch (err) {
+          db = null;
+        }
+      }
+
+      // ==================== APP STATE ====================
+      let currentLang = loadLang();
+      let session = loadSession(); // { joinCode, userId } or null
+      let state = null; // workspace object when inside a workspace
+      let activeTab = 'dashboard';
+      let claimFilter = 'pending';
+      let activeFund = 'all';
+
+      function getItemFund(item) { return (item && item.fund === 'kebajikan') ? 'kebajikan' : 'persatuan'; }
+      function getFundLabel(fund) { return fund === 'kebajikan' ? t('fund_tag_kebajikan') : t('fund_tag_persatuan'); }
+      function filterByActiveFund(list) {
+        if (!Array.isArray(list)) return [];
+        if (activeFund === 'all') return list;
+        return list.filter(x => getItemFund(x) === activeFund);
+      }
+      let pendingApproveClaimId = null;
+      let confirmCallback = null;
+      let cashflowChart = null;
+      let categoryChart = null;
+
+      function loadLang() {
+        try { return localStorage.getItem(LANG_KEY) || 'ms'; } catch (e) { return 'ms'; }
+      }
+      function saveLang(lang) {
+        currentLang = lang;
+        try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+      }
+
+      function loadSession() {
+        try {
+          const raw = localStorage.getItem(SESSION_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+      function saveSession(s) {
+        session = s;
+        try {
+          if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+          else localStorage.removeItem(SESSION_KEY);
+        } catch (e) {}
+      }
+
+      function loadLocalWorkspace(code) {
+        try {
+          const raw = localStorage.getItem(LOCAL_WS_PREFIX + code.toUpperCase());
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+      function saveLocalWorkspace(ws) {
+        try {
+          localStorage.setItem(LOCAL_WS_PREFIX + ws.joinCode.toUpperCase(), JSON.stringify(ws));
+        } catch (e) {}
+      }
+
+      async function persistWorkspace() {
+        if (!state || !state.joinCode) return;
+        saveLocalWorkspace(state);
+        if (db) {
+          try {
+            await db.collection('workspaces').doc(state.joinCode).set(state);
+          } catch (err) {
+            // Fallback already saved locally
+          }
+        }
+      }
+
+      function generateJoinCode(orgName) {
+        const prefix = String(orgName || 'BDP')
+          .replace(/[^a-zA-Z]/g, '')
+          .slice(0, 3)
+          .toUpperCase() || 'BDP';
+        const num = Math.floor(1000 + Math.random() * 9000);
+        return prefix + '-' + num;
+      }
+
+      function buildFreshWorkspace({ orgName, sessionLabel, adminName, adminEmail, adminPin, loadSample }) {
+        const joinCode = generateJoinCode(orgName);
+        const adminId = 'usr-' + Date.now();
+        const portfolios = [...DEFAULT_PORTFOLIOS];
+        const budgets = portfolios.map((p, i) => ({
+          id: 'bg-' + (i + 1),
+          name: p,
+          limit: loadSample ? 1000 : 0,
+          pic: '-'
+        }));
+
+        const sampleTx = loadSample ? [
+          { id: 'tx-1', date: new Date().toISOString().slice(0, 10), type: 'in', amount: 1500, category: 'Baki Bawa Hadapan', account: 'Bank', programId: '', desc: 'Baki awal akaun persatuan', ref: 'BBH-01', hasReceipt: true },
+          { id: 'tx-2', date: new Date().toISOString().slice(0, 10), type: 'out', amount: 180, category: 'Percetakan & Publisiti', account: 'Bank', programId: 'bg-1', desc: 'Cetakan banner program', ref: 'RES-01', hasReceipt: true }
+        ] : [];
+
+        return {
+          joinCode,
+          settings: {
+            orgName,
+            session: sessionLabel || '2026/2027',
+            excoCanViewFullFinance: false,
+            adminPin: String(adminPin || '').trim()
+          },
+          portfolios,
+          members: [
+            { id: adminId, name: adminName, email: adminEmail, portfolio: 'Bendahari Kehormat', role: 'admin' }
+          ],
+          budgets: loadSample ? budgets : [],
+          transactions: sampleTx,
+          claims: []
+        };
+      }
+
+      function t(key, vars) {
+        const dict = I18N[currentLang] || I18N.ms;
+        let str = dict[key] || I18N.ms[key] || key;
+        if (vars && typeof str === 'string') {
+          Object.keys(vars).forEach(k => {
+            str = str.replace(new RegExp('\\{' + k + '\\}', 'g'), vars[k]);
+          });
+        }
+        return str;
+      }
+
+      function getCurrentUser() {
+        if (!state || !state.members || !state.members.length) return { id: '', name: '-', email: '-', portfolio: '-', role: 'admin' };
+        return state.members.find(m => m.id === (session && session.userId)) || state.members[0];
+      }
+      function isAdmin() { return getCurrentUser().role === 'admin'; }
+      function canViewFullFinance() { return isAdmin() || Boolean(state && state.settings.excoCanViewFullFinance); }
+
+      function getInitials(name) {
+        return String(name || 'U').replace(/[^a-zA-Z0-9\s]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'U';
+      }
+      function formatRM(val) {
+        const num = Number(val) || 0;
+        return 'RM ' + num.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      function escapeHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+        showToast(t('dyn_code_copied', { c: text }));
+      }
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        ta.remove();
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2800);
+      }
+
+      function openModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('hidden'); }
+      function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); }
+
+      function getProgramName(programId) {
+        if (!programId || !state) return t('dyn_general');
+        const b = state.budgets.find(x => x.id === programId);
+        return b ? b.name : t('dyn_general');
+      }
+
+      function applyLanguage() {
+        const dict = I18N[currentLang] || I18N.ms;
+        document.documentElement.lang = currentLang;
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const k = el.getAttribute('data-i18n');
+          if (dict[k]) el.textContent = dict[k];
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+          const k = el.getAttribute('data-i18n-placeholder');
+          if (dict[k]) el.setAttribute('placeholder', dict[k]);
+        });
+        const meta = (dict.tab_meta && dict.tab_meta[activeTab]) || I18N.ms.tab_meta.dashboard;
+        document.getElementById('page-title').textContent = meta[0];
+        document.getElementById('header-subtitle').textContent = meta[1];
+
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+          const active = btn.dataset.lang === currentLang;
+          btn.className = 'lang-btn px-4 py-3 rounded-2xl text-xs font-semibold border transition-all text-left ' +
+            (active ? 'bg-zinc-950 text-white border-zinc-950 shadow-md' : 'bg-white/60 text-zinc-800 border-zinc-950/10 hover:bg-white');
+        });
+        document.querySelectorAll('.onb-lang-btn').forEach(btn => {
+          const active = btn.dataset.lang === currentLang;
+          btn.className = 'onb-lang-btn px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all ' +
+            (active ? 'bg-zinc-950 text-white shadow-xs' : 'text-zinc-600 hover:text-zinc-950');
+        });
+      }
+
+      function updateSyncIndicators() {
+        const cloud = Boolean(db);
+        document.getElementById('onb-sync-pill').textContent = cloud ? 'Cloud Sync Aktif' : 'Mod Lokal';
+        document.getElementById('header-sync-text').textContent = cloud ? 'Cloud Sync' : 'Lokal';
+        document.getElementById('header-sync-dot').className = 'w-1.5 h-1.5 rounded-full ' + (cloud ? 'bg-emerald-500' : 'bg-zinc-400');
+      }
+
+      // ==================== ONBOARDING VS APP ROUTING ====================
+      function logoutSession() {
+        session = null;
+        state = null;
+        try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        const pinWrap = document.getElementById('onb-join-pin-wrap');
+        const pinInput = document.getElementById('onb-join-pin');
+        if (pinWrap) pinWrap.classList.add('hidden');
+        if (pinInput) pinInput.value = '';
+        showOnboarding();
+      }
+
+      function showOnboarding() {
+        if (unsubSnapshot) { unsubSnapshot(); unsubSnapshot = null; }
+        document.getElementById('screen-onboarding').classList.remove('hidden');
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('btn-quick-tx').classList.add('hidden');
+        document.getElementById('mobile-nav').classList.add('hidden');
+
+        // Populate join portfolio dropdown
+        const sel = document.getElementById('onb-join-portfolio');
+        sel.innerHTML = DEFAULT_PORTFOLIOS.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+
+        // Check if there's an existing session to quick-resume
+        const resumeBox = document.getElementById('onb-resume-box');
+        if (session && session.joinCode) {
+          const localWs = loadLocalWorkspace(session.joinCode);
+          if (localWs) {
+            resumeBox.classList.remove('hidden');
+            document.getElementById('onb-resume-label').textContent = localWs.settings.orgName + ' (' + localWs.joinCode + ')';
+          } else {
+            resumeBox.classList.add('hidden');
+          }
+        } else {
+          resumeBox.classList.add('hidden');
+        }
+
+        applyLanguage();
+        updateSyncIndicators();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function enterWorkspace(ws, userId) {
+        state = ws;
+        saveSession({ joinCode: ws.joinCode, userId });
+        saveLocalWorkspace(ws);
+
+        document.getElementById('screen-onboarding').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        document.getElementById('mobile-nav').classList.remove('hidden');
+
+        if (db) {
+          if (unsubSnapshot) unsubSnapshot();
+          unsubSnapshot = db.collection('workspaces').doc(ws.joinCode).onSnapshot(doc => {
+            if (doc.exists) {
+              state = doc.data();
+              saveLocalWorkspace(state);
+              renderAll();
+            }
+          });
+        }
+
+        switchTab('dashboard');
+        renderAll();
+      }
+
+      // ==================== RENDER FUNCTIONS ====================
+      function computeTotals() {
+        let totalIn = 0, totalOut = 0, inCount = 0, outCount = 0, bankBal = 0, cashBal = 0, outWithReceipt = 0;
+        let persatuanIn = 0, persatuanOut = 0, kebajikanIn = 0, kebajikanOut = 0;
+        (state.transactions || []).forEach(tx => {
+          const amt = Number(tx.amount) || 0;
+          const f = getItemFund(tx);
+          if (f === 'kebajikan') {
+            if (tx.type === 'in') kebajikanIn += amt; else kebajikanOut += amt;
+          } else {
+            if (tx.type === 'in') persatuanIn += amt; else persatuanOut += amt;
+          }
+          if (activeFund !== 'all' && f !== activeFund) return;
+          if (tx.type === 'in') {
+            totalIn += amt; inCount++;
+            if (tx.account === 'Bank') bankBal += amt; else cashBal += amt;
+          } else {
+            totalOut += amt; outCount++;
+            if (tx.hasReceipt) outWithReceipt++;
+            if (tx.account === 'Bank') bankBal -= amt; else cashBal -= amt;
+          }
+        });
+        const rawClaims = isAdmin()
+          ? filterByActiveFund(state.claims || [])
+          : (state.claims || []).filter(c => c.portfolio === getCurrentUser().portfolio || c.requester === getCurrentUser().name);
+        const pendingClaims = rawClaims.filter(c => c.status === 'pending');
+        const pendingAmount = pendingClaims.reduce((s, c) => s + (Number(c.amount) || 0), 0);
+        const receiptPct = outCount > 0 ? Math.round((outWithReceipt / outCount) * 100) : 100;
+
+        return {
+          balance: totalIn - totalOut, bankBal, cashBal, totalIn, totalOut, inCount, outCount,
+          pendingCount: pendingClaims.length, pendingAmount, outWithReceipt,
+          missingReceiptCount: outCount - outWithReceipt, receiptPct,
+          persatuanIn, persatuanOut, persatuanBal: persatuanIn - persatuanOut,
+          kebajikanIn, kebajikanOut, kebajikanBal: kebajikanIn - kebajikanOut
+        };
+      }
+
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        const panel = document.getElementById('panel-' + tab);
+        if (panel) panel.classList.add('active');
+        applyLanguage();
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.className = 'nav-btn w-full flex items-center ' +
+            (btn.dataset.tab === 'tuntutan' ? 'justify-between ' : 'gap-3 ') +
+            'px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all ' +
+            (active ? 'bg-zinc-950 text-white shadow-md' : 'text-zinc-600 hover:bg-white/70 hover:text-zinc-950');
+        });
+        document.querySelectorAll('.m-nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.classList.toggle('text-zinc-950', active);
+          btn.classList.toggle('font-semibold', active);
+          btn.classList.toggle('text-zinc-500', !active);
+          btn.classList.toggle('font-medium', !active);
+        });
+        if (tab === 'dashboard' && state && canViewFullFinance()) renderCharts();
+      }
+
+      function applyRoleVisibility() {
+        const user = getCurrentUser();
+        const admin = isAdmin();
+        document.getElementById('sidebar-user-avatar').textContent = getInitials(user.name);
+        document.getElementById('sidebar-user-name').textContent = user.name;
+        document.getElementById('sidebar-user-email').textContent = user.email;
+        const roleEl = document.getElementById('sidebar-user-role');
+        roleEl.textContent = admin ? t('dyn_admin_group') : 'Exco';
+        roleEl.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ' +
+          (admin ? 'bg-zinc-950 text-white' : 'bg-zinc-200 text-zinc-800');
+
+        document.getElementById('header-role-pill').textContent = (admin ? 'Admin: ' : 'Exco: ') + user.name.split(' ')[0];
+
+        const banner = document.getElementById('exco-mode-banner');
+        banner.classList.toggle('hidden', admin);
+        if (!admin) {
+          document.getElementById('exco-mode-text').textContent = canViewFullFinance()
+            ? t('dyn_exco_mod_open', { u: user.name, p: user.portfolio })
+            : t('dyn_exco_mod_priv', { u: user.name, p: user.portfolio });
+        }
+
+        document.querySelectorAll('.admin-only').forEach(el => {
+          el.classList.toggle('hidden', !admin);
+        });
+      }
+
+      function renderAll() {
+        if (!state) return;
+        document.getElementById('sidebar-org-name').textContent = state.settings.orgName;
+        document.getElementById('sidebar-join-code').textContent = state.joinCode;
+        document.getElementById('akses-join-code').textContent = state.joinCode;
+
+        const totals = computeTotals();
+        const badge = document.getElementById('sidebar-pending-badge');
+        badge.textContent = totals.pendingCount;
+        badge.classList.toggle('hidden', totals.pendingCount === 0);
+        document.getElementById('mobile-pending-dot').classList.toggle('hidden', totals.pendingCount === 0);
+
+        updateSyncIndicators();
+        applyLanguage();
+        applyRoleVisibility();
+        renderDashboard(totals);
+        renderTransactions();
+        renderClaims();
+        renderBudgets();
+        renderPortfoliosAndMembers();
+        renderReport(totals);
+        renderProfileTab();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderDashboard(totals) {
+        const fullAccess = canViewFullFinance();
+        document.getElementById('fund-switcher-bar').classList.toggle('hidden', !fullAccess);
+        document.getElementById('dash-funds-row').classList.toggle('hidden', !fullAccess);
+        document.getElementById('dash-privacy-lock').classList.toggle('hidden', fullAccess);
+        document.getElementById('dash-charts-row').classList.toggle('hidden', !fullAccess);
+        document.getElementById('dash-bottom-row').classList.toggle('hidden', !fullAccess);
+
+        document.querySelectorAll('.fund-btn').forEach(btn => {
+          const active = btn.dataset.fund === activeFund;
+          btn.className = 'fund-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ' +
+            (active ? 'bg-zinc-950 text-white shadow-sm' : 'text-zinc-600 hover:bg-white/70');
+        });
+        const picEl = document.getElementById('fund-active-pic');
+        if (picEl) {
+          picEl.textContent = activeFund === 'persatuan' ? t('fund_persatuan_pic')
+            : activeFund === 'kebajikan' ? t('fund_kebajikan_pic')
+            : t('fund_persatuan') + ' + ' + t('fund_kebajikan');
+        }
+        document.getElementById('fund-persatuan-bal').textContent = formatRM(totals.persatuanBal);
+        document.getElementById('fund-persatuan-in').textContent = formatRM(totals.persatuanIn);
+        document.getElementById('fund-persatuan-out').textContent = formatRM(totals.persatuanOut);
+        document.getElementById('fund-kebajikan-bal').textContent = formatRM(totals.kebajikanBal);
+        document.getElementById('fund-kebajikan-in').textContent = formatRM(totals.kebajikanIn);
+        document.getElementById('fund-kebajikan-out').textContent = formatRM(totals.kebajikanOut);
+
+        if (fullAccess) {
+          document.getElementById('kpi-balance-label').textContent = t('kpi_balance');
+          document.getElementById('kpi-balance').textContent = formatRM(totals.balance);
+          document.getElementById('kpi-bank').textContent = formatRM(totals.bankBal);
+          document.getElementById('kpi-cash').textContent = formatRM(totals.cashBal);
+          document.getElementById('kpi-balance-sub').classList.remove('hidden');
+          document.getElementById('kpi-inflow').textContent = formatRM(totals.totalIn);
+          document.getElementById('kpi-inflow-count').textContent = totals.inCount + ' ' + t('dyn_records');
+          document.getElementById('kpi-outflow').textContent = formatRM(totals.totalOut);
+          document.getElementById('kpi-outflow-count').textContent = totals.outCount + ' ' + t('dyn_records');
+        } else {
+          const myBudget = state.budgets.find(b => b.name === getCurrentUser().portfolio);
+          const mySpent = myBudget
+            ? state.transactions.filter(tx => tx.type === 'out' && tx.programId === myBudget.id).reduce((s, tx) => s + (Number(tx.amount) || 0), 0)
+            : 0;
+          const myLimit = myBudget ? Number(myBudget.limit) : 0;
+          document.getElementById('kpi-balance-label').textContent = t('dyn_my_exco_bal');
+          document.getElementById('kpi-balance').textContent = formatRM(myLimit - mySpent);
+          document.getElementById('kpi-balance-sub').classList.add('hidden');
+          document.getElementById('kpi-inflow').textContent = formatRM(myLimit);
+          document.getElementById('kpi-inflow-count').textContent = t('dyn_my_alloc');
+          document.getElementById('kpi-outflow').textContent = formatRM(mySpent);
+          document.getElementById('kpi-outflow-count').textContent = t('dyn_my_spent');
+        }
+
+        document.getElementById('kpi-pending-amount').textContent = formatRM(totals.pendingAmount);
+        document.getElementById('kpi-pending-count').textContent = totals.pendingCount + ' ' + t('dyn_need_review');
+        if (!fullAccess) return;
+
+        document.getElementById('dash-receipt-pct').textContent = totals.receiptPct + '%';
+        document.getElementById('dash-receipt-bar').style.width = totals.receiptPct + '%';
+        document.getElementById('dash-missing-receipt-note').textContent =
+          totals.missingReceiptCount > 0 ? t('dyn_missing_receipts', { n: totals.missingReceiptCount }) : t('dyn_all_receipts_ok');
+
+        const adminCount = state.members.filter(m => m.role === 'admin').length;
+        const excoCount = state.members.filter(m => m.role === 'exco').length;
+        document.getElementById('dash-team-summary').textContent =
+          state.portfolios.length + ' Exco • ' + adminCount + ' Admin • ' + excoCount + ' Exco';
+
+        const recent = [...filterByActiveFund(state.transactions)].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+        const listEl = document.getElementById('recent-tx-list');
+        if (recent.length === 0) {
+          listEl.innerHTML = '<div class="p-8 text-center text-xs text-zinc-400">' + escapeHtml(t('empty_tx_title')) + '</div>';
+        } else {
+          listEl.innerHTML = recent.map(tx => {
+            const isIn = tx.type === 'in';
+            return `
+              <div class="px-6 py-3.5 flex items-center justify-between gap-3 hover:bg-white/50 transition-colors">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 ${isIn ? 'bg-emerald-500/12 text-emerald-600 border border-emerald-500/20' : 'bg-rose-500/12 text-rose-600 border border-rose-500/20'}">
+                    <i data-lucide="${isIn ? 'arrow-down-left' : 'arrow-up-right'}" class="w-4 h-4"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold text-zinc-950 truncate">${escapeHtml(tx.desc)}</p>
+                    <p class="text-xs text-zinc-500 truncate">${escapeHtml(tx.date)} • ${escapeHtml(getFundLabel(getItemFund(tx)))} • ${escapeHtml(tx.category)} • ${escapeHtml(tx.account)}</p>
+                  </div>
+                </div>
+                <span class="text-sm font-bold shrink-0 ${isIn ? 'text-emerald-600' : 'text-rose-600'}">
+                  ${isIn ? '+' : '-'}${formatRM(tx.amount)}
+                </span>
+              </div>`;
+          }).join('');
+        }
+        renderCharts();
+      }
+
+      function renderCharts() {
+        if (typeof Chart === 'undefined' || !state) return;
+        const monthMap = {};
+        filterByActiveFund(state.transactions).forEach(tx => {
+          const ym = (tx.date || '').slice(0, 7) || '-';
+          if (!monthMap[ym]) monthMap[ym] = { in: 0, out: 0 };
+          monthMap[ym][tx.type] += Number(tx.amount) || 0;
+        });
+        const sortedMonths = Object.keys(monthMap).sort();
+        const monthLabels = sortedMonths.map(ym => {
+          const [y, m] = ym.split('-');
+          const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          return names[Number(m) - 1] ? names[Number(m) - 1] + ' ' + y.slice(2) : ym;
+        });
+
+        const cfCtx = document.getElementById('cashflow-chart');
+        if (cfCtx) {
+          if (cashflowChart) cashflowChart.destroy();
+          cashflowChart = new Chart(cfCtx, {
+            type: 'bar',
+            data: {
+              labels: monthLabels.length ? monthLabels : ['-'],
+              datasets: [
+                { label: t('kpi_inflow') + ' (RM)', data: sortedMonths.length ? sortedMonths.map(m => monthMap[m].in) : [0], backgroundColor: '#10b981', borderRadius: 8, maxBarThickness: 26 },
+                { label: t('kpi_outflow') + ' (RM)', data: sortedMonths.length ? sortedMonths.map(m => monthMap[m].out) : [0], backgroundColor: '#e11d48', borderRadius: 8, maxBarThickness: 26 }
+              ]
+            },
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              plugins: { legend: { position: 'top', labels: { boxWidth: 10, usePointStyle: true, color: '#27272a', font: { family: 'Montserrat', size: 11 } } } },
+              scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(9, 9, 11, 0.07)' }, border: { display: false }, ticks: { callback: v => 'RM ' + v, color: '#52525b', font: { family: 'Montserrat', size: 11 } } },
+                x: { grid: { display: false }, border: { display: false }, ticks: { color: '#52525b', font: { family: 'Montserrat', size: 11 } } }
+              }
+            }
+          });
+        }
+
+        const catMap = {};
+        filterByActiveFund(state.transactions).filter(tx => tx.type === 'out').forEach(tx => {
+          catMap[tx.category] = (catMap[tx.category] || 0) + (Number(tx.amount) || 0);
+        });
+        const catLabels = Object.keys(catMap);
+        const catValues = catLabels.map(k => catMap[k]);
+        const monoPalette = ['#09090b', '#27272a', '#52525b', '#71717a', '#a1a1aa', '#d4d4d8', '#3f3f46', '#e4e4e7'];
+
+        const catCtx = document.getElementById('category-chart');
+        if (catCtx) {
+          if (categoryChart) categoryChart.destroy();
+          categoryChart = new Chart(catCtx, {
+            type: 'doughnut',
+            data: {
+              labels: catLabels.length ? catLabels : ['-'],
+              datasets: [{ data: catValues.length ? catValues : [1], backgroundColor: catLabels.length ? monoPalette.slice(0, catLabels.length) : ['#e4e4e7'], borderWidth: 3, borderColor: 'rgba(255,255,255,0.85)' }]
+            },
+            options: {
+              responsive: true, maintainAspectRatio: false, cutout: '68%',
+              plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, usePointStyle: true, padding: 12, color: '#27272a', font: { family: 'Montserrat', size: 10 } } } }
+            }
+          });
+        }
+      }
+
+      function renderTransactions() {
+        const q = (document.getElementById('filter-search').value || '').trim().toLowerCase();
+        const fType = document.getElementById('filter-type').value;
+        const fAcc = document.getElementById('filter-account').value;
+        const fRec = document.getElementById('filter-receipt').value;
+        const admin = isAdmin();
+        const fullAccess = canViewFullFinance();
+        const myBudgetIds = state.budgets.filter(b => b.name === getCurrentUser().portfolio).map(b => b.id);
+
+        const scopeNotice = document.getElementById('tx-scope-notice');
+        scopeNotice.classList.toggle('hidden', fullAccess);
+        if (!fullAccess) document.getElementById('tx-scope-text').textContent = t('dyn_scope_tx', { p: getCurrentUser().portfolio });
+
+        const baseList = fullAccess ? filterByActiveFund(state.transactions) : state.transactions.filter(tx => myBudgetIds.includes(tx.programId));
+        const filtered = baseList.filter(tx => {
+          if (fType !== 'all' && tx.type !== fType) return false;
+          if (fAcc !== 'all' && tx.account !== fAcc) return false;
+          if (fRec === 'yes' && !tx.hasReceipt) return false;
+          if (fRec === 'no' && tx.hasReceipt) return false;
+          if (q && !(tx.desc + ' ' + tx.ref + ' ' + tx.category + ' ' + getProgramName(tx.programId)).toLowerCase().includes(q)) return false;
+          return true;
+        }).sort((a, b) => b.date.localeCompare(a.date));
+
+        let fIn = 0, fOut = 0;
+        filtered.forEach(tx => { if (tx.type === 'in') fIn += Number(tx.amount) || 0; else fOut += Number(tx.amount) || 0; });
+
+        document.getElementById('tx-filter-summary').textContent = t('dyn_showing_tx', { n: filtered.length });
+        document.getElementById('tx-filtered-in').textContent = formatRM(fIn);
+        document.getElementById('tx-filtered-out').textContent = formatRM(fOut);
+
+        const tbody = document.getElementById('tx-table-body');
+        const empty = document.getElementById('tx-empty-state');
+        if (filtered.length === 0) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+        empty.classList.add('hidden');
+
+        tbody.innerHTML = filtered.map(tx => {
+          const isIn = tx.type === 'in';
+          return `
+            <tr class="hover:bg-white/50 transition-colors">
+              <td class="px-5 py-3.5 whitespace-nowrap">
+                <div class="font-medium text-zinc-900">${escapeHtml(tx.date)}</div>
+                <div class="text-xs text-zinc-400">${escapeHtml(tx.ref || t('dyn_no_ref'))}</div>
+              </td>
+              <td class="px-5 py-3.5 min-w-[200px]">
+                <div class="font-semibold text-zinc-950">${escapeHtml(tx.desc)}</div>
+                <div class="text-xs text-zinc-500">${escapeHtml(getProgramName(tx.programId))}</div>
+              </td>
+              <td class="px-5 py-3.5 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/80 border border-zinc-950/10 text-zinc-700">${escapeHtml(tx.category)}</span></td>
+              <td class="px-5 py-3.5 whitespace-nowrap text-xs font-medium text-zinc-600">
+                <div>${escapeHtml(tx.account)}</div>
+                <span class="inline-flex items-center mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-950/8 text-zinc-700">${escapeHtml(getFundLabel(getItemFund(tx)))}</span>
+              </td>
+              <td class="px-5 py-3.5 whitespace-nowrap">
+                <button type="button" ${admin ? 'data-toggle-receipt="' + tx.id + '"' : 'disabled'} class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${tx.hasReceipt ? 'bg-zinc-950 text-white' : 'bg-white/80 border border-zinc-950/20 text-zinc-600'}">
+                  <i data-lucide="${tx.hasReceipt ? 'check' : 'minus'}" class="w-3 h-3"></i>
+                  <span>${tx.hasReceipt ? escapeHtml(t('dyn_yes')) : escapeHtml(t('dyn_no'))}</span>
+                </button>
+              </td>
+              <td class="px-5 py-3.5 whitespace-nowrap text-right font-bold ${isIn ? 'text-emerald-600' : 'text-rose-600'}">${isIn ? '+' : '-'}${formatRM(tx.amount)}</td>
+              ${admin ? `
+              <td class="px-5 py-3.5 whitespace-nowrap text-right">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" data-edit-tx="${tx.id}" class="p-1.5 rounded-xl text-zinc-400 hover:text-zinc-950 hover:bg-white/80"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                  <button type="button" data-delete-tx="${tx.id}" class="p-1.5 rounded-xl text-zinc-400 hover:text-zinc-950 hover:bg-white/80"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+              </td>` : ''}
+            </tr>`;
+        }).join('');
+      }
+
+      function renderClaims() {
+        const admin = isAdmin();
+        const user = getCurrentUser();
+        const scopedClaims = admin ? filterByActiveFund(state.claims) : state.claims.filter(c => c.portfolio === user.portfolio || c.requester === user.name);
+
+        document.getElementById('count-claim-pending').textContent = scopedClaims.filter(c => c.status === 'pending').length;
+        document.getElementById('count-claim-approved').textContent = scopedClaims.filter(c => c.status === 'approved').length;
+        document.getElementById('count-claim-rejected').textContent = scopedClaims.filter(c => c.status === 'rejected').length;
+
+        document.querySelectorAll('.claim-tab').forEach(btn => {
+          const active = btn.dataset.claimFilter === claimFilter;
+          btn.className = 'claim-tab px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ' + (active ? 'bg-zinc-950 text-white shadow-sm' : 'text-zinc-600 hover:bg-white/70');
+        });
+
+        const list = scopedClaims.filter(c => claimFilter === 'all' || c.status === claimFilter).sort((a, b) => b.date.localeCompare(a.date));
+        const grid = document.getElementById('claims-grid');
+        const empty = document.getElementById('claims-empty-state');
+        if (list.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+        empty.classList.add('hidden');
+
+        grid.innerHTML = list.map(c => {
+          const statusMap = {
+            pending: { label: t('dyn_status_pending'), cls: 'bg-white border border-zinc-950/20 text-zinc-900' },
+            approved: { label: t('dyn_status_approved'), cls: 'bg-zinc-950 text-white' },
+            rejected: { label: t('dyn_status_rejected'), cls: 'bg-zinc-200 text-zinc-600 line-through' }
+          };
+          const st = statusMap[c.status] || statusMap.pending;
+          const kindBadge = c.kind === 'advance'
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-950/10 text-zinc-900">' + escapeHtml(t('dyn_kind_advance')) + '</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/70 border border-zinc-950/10 text-zinc-700">' + escapeHtml(t('dyn_kind_reimb')) + '</span>';
+
+          return `
+            <div class="glass-panel rounded-3xl p-5 flex flex-col justify-between gap-4">
+              <div class="space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${st.cls}">${escapeHtml(st.label)}</span>
+                      ${kindBadge}
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-950/8 text-zinc-700">${escapeHtml(getFundLabel(getItemFund(c)))}</span>
+                    </div>
+                    <h4 class="font-bold text-zinc-950 text-sm pt-0.5">${escapeHtml(c.desc)}</h4>
+                  </div>
+                  <span class="text-lg font-extrabold text-zinc-950 shrink-0">${formatRM(c.amount)}</span>
+                </div>
+                <div class="text-xs text-zinc-500 space-y-1">
+                  <p><strong class="text-zinc-800">${escapeHtml(c.requester)}</strong> (${escapeHtml(c.portfolio || getProgramName(c.programId))})</p>
+                  <p>${escapeHtml(c.category)} • ${escapeHtml(c.date)} • ${escapeHtml(c.ref || t('dyn_no_ref'))}</p>
+                </div>
+              </div>
+              <div class="pt-3 border-t border-zinc-950/5 flex items-center justify-between gap-2">
+                ${c.status === 'pending' ? (
+                  admin ? `
+                    <button type="button" data-reject-claim="${c.id}" class="px-3 py-1.5 rounded-full text-xs font-semibold text-zinc-600 hover:bg-zinc-950/5">${escapeHtml(t('dyn_reject'))}</button>
+                    <button type="button" data-approve-claim="${c.id}" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-zinc-950 hover:bg-zinc-800 text-white shadow-md">
+                      <i data-lucide="check" class="w-3.5 h-3.5"></i><span>${escapeHtml(t('dyn_approve_pay'))}</span>
+                    </button>
+                  ` : `<span class="text-xs text-zinc-600 font-medium">${escapeHtml(t('dyn_waiting_admin'))}</span>`
+                ) : `
+                  <span class="text-xs text-zinc-400">${c.status === 'approved' ? escapeHtml(t('dyn_recorded_in')) + ' (' + escapeHtml(c.paidAccount || 'Bank') + ')' : escapeHtml(t('dyn_not_approved'))}</span>
+                  ${admin ? `<button type="button" data-delete-claim="${c.id}" class="text-xs text-zinc-400 hover:text-zinc-950">${escapeHtml(t('dyn_delete'))}</button>` : ''}
+                `}
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      function renderBudgets() {
+        const admin = isAdmin();
+        const fullAccess = canViewFullFinance();
+        const user = getCurrentUser();
+        const list = fullAccess ? state.budgets : state.budgets.filter(b => b.name === user.portfolio);
+
+        const grid = document.getElementById('budgets-grid');
+        if (list.length === 0) {
+          grid.innerHTML = '<div class="col-span-full glass-panel rounded-3xl p-10 text-center text-sm text-zinc-500">' + escapeHtml(t('dyn_no_records')) + '</div>';
+          return;
+        }
+        grid.innerHTML = list.map(b => {
+          const spent = state.transactions.filter(tx => tx.type === 'out' && tx.programId === b.id).reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
+          const limit = Number(b.limit) || 1;
+          const pct = Math.round((spent / limit) * 100);
+          const remaining = limit - spent;
+          return `
+            <div class="glass-panel rounded-3xl p-5 space-y-4">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h4 class="font-bold text-zinc-950 text-sm sm:text-base">${escapeHtml(b.name)}</h4>
+                  <p class="text-xs text-zinc-500 mt-0.5">PIC: ${escapeHtml(b.pic || '-')}</p>
+                </div>
+                <div class="flex items-center gap-1">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${pct > 100 ? 'bg-zinc-950 text-white' : 'bg-white/80 border border-zinc-950/15 text-zinc-900'}">${pct}%</span>
+                  ${admin ? `
+                    <button type="button" data-edit-budget="${b.id}" class="p-1.5 rounded-xl text-zinc-400 hover:text-zinc-950 hover:bg-white/70"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" data-delete-budget="${b.id}" class="p-1.5 rounded-xl text-zinc-400 hover:text-zinc-950 hover:bg-white/70"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  ` : ''}
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="w-full h-2 bg-zinc-950/10 rounded-full overflow-hidden"><div class="h-full bg-zinc-950 rounded-full" style="width: ${Math.min(pct, 100)}%"></div></div>
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-zinc-600">${escapeHtml(t('dyn_used'))}: <strong class="text-zinc-950">${formatRM(spent)}</strong></span>
+                  <span class="text-zinc-600">${escapeHtml(t('dyn_budget'))}: <strong class="text-zinc-950">${formatRM(limit)}</strong></span>
+                </div>
+              </div>
+              <div class="pt-3 border-t border-zinc-950/5 text-xs">
+                <span class="${remaining < 0 ? 'text-zinc-950 font-bold' : 'text-zinc-500'}">
+                  ${remaining < 0 ? escapeHtml(t('dyn_over_budget')) + ' ' + formatRM(Math.abs(remaining)) : escapeHtml(t('dyn_remaining')) + ': ' + formatRM(remaining)}
+                </span>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      function renderPortfoliosAndMembers() {
+        const admin = isAdmin();
+        const currentUser = getCurrentUser();
+        document.getElementById('portfolios-list').innerHTML = state.portfolios.map((p, idx) => `
+          <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/75 border border-white shadow-xs text-xs font-medium text-zinc-900">
+            <span>${escapeHtml(p)}</span>
+            ${admin ? `<button type="button" data-remove-portfolio="${idx}" class="text-zinc-400 hover:text-zinc-950"><i data-lucide="x" class="w-3 h-3"></i></button>` : ''}
+          </span>`).join('');
+        document.getElementById('portfolio-datalist').innerHTML = state.portfolios.map(p => `<option value="${escapeHtml(p)}"></option>`).join('');
+
+        document.getElementById('members-table-body').innerHTML = state.members.map(m => {
+          const isMemberAdmin = m.role === 'admin';
+          const isMe = m.id === currentUser.id;
+          return `
+            <tr class="hover:bg-white/50 transition-colors">
+              <td class="px-5 py-3.5">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isMemberAdmin ? 'bg-zinc-950 text-white' : 'bg-white border border-zinc-950/15 text-zinc-800'}">${escapeHtml(getInitials(m.name))}</div>
+                  <div class="min-w-0">
+                    <p class="font-semibold text-zinc-950 text-sm flex items-center gap-1.5">
+                      <span>${escapeHtml(m.name)}</span>
+                      ${isMe ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-950/10 text-zinc-900">' + escapeHtml(t('dyn_you')) + '</span>' : ''}
+                    </p>
+                    <p class="text-xs text-zinc-500">${escapeHtml(m.email)}</p>
+                  </div>
+                </div>
+              </td>
+              <td class="px-5 py-3.5 text-xs font-medium text-zinc-700">${escapeHtml(m.portfolio)}</td>
+              <td class="px-5 py-3.5">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${isMemberAdmin ? 'bg-zinc-950 text-white' : 'bg-white/80 border border-zinc-950/15 text-zinc-700'}">
+                  <i data-lucide="${isMemberAdmin ? 'shield-check' : 'user'}" class="w-3 h-3"></i>
+                  <span>${isMemberAdmin ? escapeHtml(t('dyn_admin_group')) : 'Exco'}</span>
+                </span>
+              </td>
+              <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-2">
+                  ${admin ? `
+                    <button type="button" data-toggle-admin="${m.id}" class="px-3 py-1.5 rounded-full text-xs font-semibold ${isMemberAdmin ? 'bg-white border border-zinc-950/15 text-zinc-700 hover:bg-zinc-100' : 'bg-zinc-950 text-white hover:bg-zinc-800 shadow-xs'}">
+                      ${isMemberAdmin ? escapeHtml(t('dyn_make_exco')) : escapeHtml(t('dyn_make_admin'))}
+                    </button>
+                    ${!isMe ? `<button type="button" data-delete-member="${m.id}" class="p-1.5 rounded-xl text-zinc-400 hover:text-zinc-950 hover:bg-white/80"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                  ` : `<span class="text-xs text-zinc-400">${escapeHtml(t('dyn_admin_only'))}</span>`}
+                </div>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      function renderProfileTab() {
+        const user = getCurrentUser();
+        const admin = isAdmin();
+        document.getElementById('profile-avatar-lg').textContent = getInitials(user.name);
+        document.getElementById('profile-name-display').textContent = user.name;
+        document.getElementById('profile-email-display').textContent = user.email;
+        document.getElementById('profile-role-badge').textContent = admin ? t('dyn_admin_group') : 'Exco';
+        document.getElementById('profile-input-name').value = user.name;
+
+        const pSel = document.getElementById('profile-input-portfolio');
+        const opts = [...new Set(['Bendahari Kehormat', 'Presiden Persatuan', 'Setiausaha Kehormat', ...state.portfolios])];
+        pSel.innerHTML = opts.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        pSel.value = opts.includes(user.portfolio) ? user.portfolio : opts[0];
+
+        document.getElementById('setting-org-name').value = state.settings.orgName;
+        document.getElementById('setting-session').value = state.settings.session;
+        document.getElementById('setting-org-name').disabled = !admin;
+        document.getElementById('setting-session').disabled = !admin;
+        const pinEl = document.getElementById('setting-admin-pin');
+        if (pinEl) {
+          pinEl.value = admin ? (state.settings.adminPin || '') : '';
+          pinEl.disabled = !admin;
+        }
+        const tog = document.getElementById('toggle-exco-transparency');
+        tog.checked = Boolean(state.settings.excoCanViewFullFinance);
+        tog.disabled = !admin;
+      }
+
+
+      function renderReport(totals) {
+        const locMap = { ms: 'ms-MY', en: 'en-MY', id: 'id-ID', zh: 'zh-CN' };
+        document.getElementById('report-org-title').textContent = state.settings.orgName;
+        document.getElementById('report-session').textContent = state.settings.session + ' • ' + t('dyn_prepared_by');
+        document.getElementById('report-date').textContent = t('dyn_generated_on') + ': ' + new Date().toLocaleDateString(locMap[currentLang] || 'ms-MY', { day: 'numeric', month: 'long', year: 'numeric' });
+        document.getElementById('rep-total-in').textContent = formatRM(totals.totalIn);
+        document.getElementById('rep-total-out').textContent = formatRM(totals.totalOut);
+        document.getElementById('rep-net-balance').textContent = formatRM(totals.balance);
+        document.getElementById('rep-bank-cash').textContent = t('lbl_bank_short') + ' ' + formatRM(totals.bankBal) + ' | ' + t('lbl_cash_short') + ' ' + formatRM(totals.cashBal);
+        document.getElementById('rep-receipt-audit').textContent = totals.outWithReceipt + '/' + totals.outCount + ' (' + totals.receiptPct + '%)';
+
+        function buildBreakdown(type) {
+          const map = {};
+          state.transactions.filter(tx => tx.type === type).forEach(tx => { map[tx.category] = (map[tx.category] || 0) + (Number(tx.amount) || 0); });
+          const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+          if (entries.length === 0) return '<p class="text-xs text-zinc-400">' + escapeHtml(t('dyn_no_records')) + '</p>';
+          return entries.map(([cat, amt]) => `<div class="flex items-center justify-between py-1.5 border-b border-zinc-950/10"><span class="text-zinc-600">${escapeHtml(cat)}</span><span class="font-semibold text-zinc-950">${formatRM(amt)}</span></div>`).join('');
+        }
+        document.getElementById('rep-in-breakdown').innerHTML = buildBreakdown('in');
+        document.getElementById('rep-out-breakdown').innerHTML = buildBreakdown('out');
+      }
+
+      // ==================== FORM HELPERS ====================
+      function populateProgramSelect(selectId, selectedVal) {
+        const sel = document.getElementById(selectId);
+        sel.innerHTML = '<option value="">-- ' + escapeHtml(t('dyn_general')) + ' --</option>' +
+          state.budgets.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
+        sel.value = selectedVal || '';
+      }
+      function populateCategorySelect(selectId, type, selectedVal) {
+        const sel = document.getElementById(selectId);
+        const list = CATEGORIES[type] || CATEGORIES.out;
+        sel.innerHTML = list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        if (selectedVal && list.includes(selectedVal)) sel.value = selectedVal;
+      }
+      function setTxModalType(type, keepCat) {
+        document.getElementById('tx-type').value = type;
+        const btnIn = document.getElementById('tx-type-in');
+        const btnOut = document.getElementById('tx-type-out');
+        if (type === 'in') {
+          btnIn.className = 'py-2 rounded-xl text-xs font-semibold transition-all bg-emerald-600 text-white shadow-sm';
+          btnOut.className = 'py-2 rounded-xl text-xs font-semibold transition-all text-zinc-600';
+        } else {
+          btnOut.className = 'py-2 rounded-xl text-xs font-semibold transition-all bg-rose-600 text-white shadow-sm';
+          btnIn.className = 'py-2 rounded-xl text-xs font-semibold transition-all text-zinc-600';
+        }
+        populateCategorySelect('tx-category', type, keepCat);
+      }
+
+      function openTxModal(tx) {
+        const today = new Date().toISOString().slice(0, 10);
+        document.getElementById('modal-tx-title').textContent = tx ? t('dyn_edit_tx') : t('dyn_new_tx');
+        document.getElementById('tx-id').value = tx ? tx.id : '';
+        setTxModalType(tx ? tx.type : 'out', tx ? tx.category : '');
+        document.getElementById('tx-amount').value = tx ? tx.amount : '';
+        document.getElementById('tx-date').value = tx ? tx.date : today;
+        document.getElementById('tx-fund').value = tx ? getItemFund(tx) : (activeFund === 'kebajikan' ? 'kebajikan' : 'persatuan');
+        document.getElementById('tx-account').value = tx ? tx.account : 'Bank';
+        populateProgramSelect('tx-program', tx ? tx.programId : '');
+        document.getElementById('tx-desc').value = tx ? tx.desc : '';
+        document.getElementById('tx-ref').value = tx ? tx.ref : '';
+        document.getElementById('tx-has-receipt').checked = tx ? Boolean(tx.hasReceipt) : true;
+        openModal('modal-tx');
+      }
+      function openClaimModal() {
+        const today = new Date().toISOString().slice(0, 10);
+        const user = getCurrentUser();
+        document.getElementById('form-claim').reset();
+        document.getElementById('claim-date').value = today;
+        document.getElementById('claim-fund').value = activeFund === 'kebajikan' ? 'kebajikan' : 'persatuan';
+        document.getElementById('claim-requester').value = user.name;
+        populateCategorySelect('claim-category', 'out');
+        const matchingBg = state.budgets.find(b => b.name === user.portfolio);
+        populateProgramSelect('claim-program', matchingBg ? matchingBg.id : '');
+        openModal('modal-claim');
+      }
+      function openBudgetModal(bg) {
+        document.getElementById('modal-budget-title').textContent = bg ? t('dyn_edit_bg') : t('dyn_new_bg');
+        document.getElementById('budget-id').value = bg ? bg.id : '';
+        document.getElementById('budget-name').value = bg ? bg.name : '';
+        document.getElementById('budget-limit').value = bg ? bg.limit : '';
+        document.getElementById('budget-pic').value = bg ? bg.pic : '';
+        openModal('modal-budget');
+      }
+      function openMemberModal() {
+        document.getElementById('form-member').reset();
+        document.getElementById('member-portfolio').innerHTML = state.portfolios.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        openModal('modal-member');
+      }
+      function askConfirm(title, message, onOk) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onOk;
+        openModal('modal-confirm');
+      }
+
+      // ==================== ONBOARDING HANDLERS ====================
+      document.getElementById('onb-tab-create').addEventListener('click', () => {
+        document.getElementById('onb-tab-create').className = 'py-2.5 rounded-xl text-xs font-bold transition-all bg-zinc-950 text-white shadow-sm';
+        document.getElementById('onb-tab-join').className = 'py-2.5 rounded-xl text-xs font-bold transition-all text-zinc-600 hover:text-zinc-950';
+        document.getElementById('form-onb-create').classList.remove('hidden');
+        document.getElementById('form-onb-join').classList.add('hidden');
+      });
+      document.getElementById('onb-tab-join').addEventListener('click', () => {
+        document.getElementById('onb-tab-join').className = 'py-2.5 rounded-xl text-xs font-bold transition-all bg-zinc-950 text-white shadow-sm';
+        document.getElementById('onb-tab-create').className = 'py-2.5 rounded-xl text-xs font-bold transition-all text-zinc-600 hover:text-zinc-950';
+        document.getElementById('form-onb-join').classList.remove('hidden');
+        document.getElementById('form-onb-create').classList.add('hidden');
+      });
+
+      document.getElementById('form-onb-create').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const ws = buildFreshWorkspace({
+          orgName: document.getElementById('onb-org-name').value.trim(),
+          sessionLabel: document.getElementById('onb-session').value.trim(),
+          adminName: document.getElementById('onb-admin-name').value.trim(),
+          adminEmail: document.getElementById('onb-admin-email').value.trim(),
+          adminPin: document.getElementById('onb-admin-pin').value.trim(),
+          loadSample: document.getElementById('onb-load-sample').checked
+        });
+        state = ws;
+        await persistWorkspace();
+        enterWorkspace(ws, ws.members[0].id);
+        showToast(ws.joinCode);
+      });
+
+      let joinLookupTimer = null;
+      async function syncJoinPortfoliosForCode(rawCode) {
+        const code = String(rawCode || '').trim().toUpperCase();
+        const sel = document.getElementById('onb-join-portfolio');
+        const statusEl = document.getElementById('onb-code-status');
+        if (!code || code.length < 4) {
+          if (statusEl) statusEl.classList.add('hidden');
+          sel.innerHTML = DEFAULT_PORTFOLIOS.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+          return;
+        }
+        let ws = null;
+        if (db) {
+          try {
+            const snap = await db.collection('workspaces').doc(code).get();
+            if (snap.exists) ws = snap.data();
+          } catch (err) {}
+        }
+        if (!ws) ws = loadLocalWorkspace(code);
+        if (ws && Array.isArray(ws.portfolios) && ws.portfolios.length) {
+          const prevVal = sel.value;
+          const merged = [...ws.portfolios];
+          sel.innerHTML = merged.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+          if (merged.includes(prevVal)) sel.value = prevVal;
+          if (statusEl) {
+            statusEl.textContent = '✓ ' + (ws.settings && ws.settings.orgName ? ws.settings.orgName : code) + ' (' + merged.length + ' jawatan)';
+            statusEl.classList.remove('hidden');
+          }
+        } else {
+          if (statusEl) statusEl.classList.add('hidden');
+          sel.innerHTML = DEFAULT_PORTFOLIOS.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        }
+      }
+
+      const joinCodeInput = document.getElementById('onb-join-code');
+      joinCodeInput.addEventListener('input', () => {
+        clearTimeout(joinLookupTimer);
+        joinLookupTimer = setTimeout(() => syncJoinPortfoliosForCode(joinCodeInput.value), 350);
+      });
+      joinCodeInput.addEventListener('blur', () => {
+        clearTimeout(joinLookupTimer);
+        syncJoinPortfoliosForCode(joinCodeInput.value);
+      });
+
+      document.getElementById('form-onb-join').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = document.getElementById('onb-join-code').value.trim().toUpperCase();
+        const name = document.getElementById('onb-join-name').value.trim();
+        const email = document.getElementById('onb-join-email').value.trim();
+        const portfolio = document.getElementById('onb-join-portfolio').value;
+        const errEl = document.getElementById('onb-join-error');
+        errEl.classList.add('hidden');
+
+        let ws = null;
+        if (db) {
+          try {
+            const snap = await db.collection('workspaces').doc(code).get();
+            if (snap.exists) ws = snap.data();
+          } catch (err) {}
+        }
+        if (!ws) ws = loadLocalWorkspace(code);
+
+        if (!ws) {
+          errEl.textContent = t('dyn_code_not_found');
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        let member = ws.members.find(m => m.email.toLowerCase() === email.toLowerCase());
+        if (member && member.role === 'admin' && ws.settings && ws.settings.adminPin) {
+          const pinWrap = document.getElementById('onb-join-pin-wrap');
+          const pinInput = document.getElementById('onb-join-pin');
+          const enteredPin = pinInput ? pinInput.value.trim() : '';
+          if (pinWrap && pinWrap.classList.contains('hidden')) {
+            pinWrap.classList.remove('hidden');
+            if (pinInput) pinInput.focus();
+            errEl.textContent = t('dyn_pin_required');
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (enteredPin !== String(ws.settings.adminPin)) {
+            errEl.textContent = t('dyn_pin_wrong');
+            errEl.classList.remove('hidden');
+            return;
+          }
+        }
+        if (!member) {
+          member = { id: 'usr-' + Date.now(), name, email, portfolio, role: 'exco' };
+          ws.members.push(member);
+          state = ws;
+          await persistWorkspace();
+        }
+        enterWorkspace(ws, member.id);
+      });
+
+      document.getElementById('btn-onb-resume').addEventListener('click', () => {
+        if (session && session.joinCode) {
+          const ws = loadLocalWorkspace(session.joinCode);
+          if (ws) enterWorkspace(ws, session.userId);
+        }
+      });
+
+      // ==================== EXPORT / IMPORT ====================
+      function exportCSV() {
+        const headers = ['Date', 'Reference', 'Fund', 'Type', 'Category', 'Account', 'Exco/Budget', 'Description', 'Receipt', 'Amount (RM)'];
+        const rows = filterByActiveFund(state.transactions).map(tx => [
+          tx.date, tx.ref || '', getFundLabel(getItemFund(tx)), tx.type === 'in' ? 'In' : 'Out', tx.category, tx.account,
+          getProgramName(tx.programId), tx.desc, tx.hasReceipt ? 'Yes' : 'No',
+          (tx.type === 'in' ? '' : '-') + Number(tx.amount).toFixed(2)
+        ]);
+        const csv = [headers, ...rows].map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'bendaharipro-' + state.joinCode + '.csv';
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast('CSV exported');
+      }
+      function exportJSON() {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'backup-' + state.joinCode + '.json';
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast('JSON exported');
+      }
+
+      // ==================== GLOBAL CLICK DELEGATION ====================
+      document.addEventListener('click', (e) => {
+        const navBtn = e.target.closest('[data-tab]');
+        if (navBtn) { switchTab(navBtn.dataset.tab); return; }
+        const gotoBtn = e.target.closest('[data-goto]');
+        if (gotoBtn) { switchTab(gotoBtn.dataset.goto); return; }
+        const closeBtn = e.target.closest('[data-close-modal]');
+        if (closeBtn) { closeModal(closeBtn.dataset.closeModal); return; }
+        const langBtn = e.target.closest('[data-lang]');
+        if (langBtn) {
+          saveLang(langBtn.dataset.lang);
+          if (state) renderAll(); else applyLanguage();
+          return;
+        }
+        const fundBtn = e.target.closest('[data-fund]');
+        if (fundBtn && state && canViewFullFinance()) {
+          activeFund = fundBtn.dataset.fund;
+          renderAll();
+          return;
+        }
+        const claimTab = e.target.closest('[data-claim-filter]');
+        if (claimTab && state) { claimFilter = claimTab.dataset.claimFilter; renderClaims(); if (window.lucide) lucide.createIcons(); return; }
+        const removePort = e.target.closest('[data-remove-portfolio]');
+        if (removePort && isAdmin()) {
+          const idx = Number(removePort.dataset.removePortfolio);
+          if (state.portfolios.length <= 1) return;
+          state.portfolios.splice(idx, 1); persistWorkspace(); renderAll(); return;
+        }
+        const toggleRec = e.target.closest('[data-toggle-receipt]');
+        if (toggleRec && isAdmin()) {
+          const tx = state.transactions.find(x => x.id === toggleRec.dataset.toggleReceipt);
+          if (tx) { tx.hasReceipt = !tx.hasReceipt; persistWorkspace(); renderAll(); }
+          return;
+        }
+        const editTx = e.target.closest('[data-edit-tx]');
+        if (editTx && isAdmin()) {
+          const tx = state.transactions.find(x => x.id === editTx.dataset.editTx);
+          if (tx) openTxModal(tx);
+          return;
+        }
+        const delTx = e.target.closest('[data-delete-tx]');
+        if (delTx && isAdmin()) {
+          const id = delTx.dataset.deleteTx;
+          askConfirm(t('dyn_delete') + '?', t('th_date_ref'), () => {
+            state.transactions = state.transactions.filter(x => x.id !== id);
+            persistWorkspace(); renderAll();
+          });
+          return;
+        }
+        const approveBtn = e.target.closest('[data-approve-claim]');
+        if (approveBtn && isAdmin()) {
+          const cl = state.claims.find(x => x.id === approveBtn.dataset.approveClaim);
+          if (cl) {
+            pendingApproveClaimId = cl.id;
+            document.getElementById('approve-claim-summary').textContent = cl.requester + ' — ' + formatRM(cl.amount) + ' (' + cl.desc + ')';
+            document.getElementById('approve-claim-fund').value = getItemFund(cl);
+            openModal('modal-approve-claim');
+          }
+          return;
+        }
+        const rejectBtn = e.target.closest('[data-reject-claim]');
+        if (rejectBtn && isAdmin()) {
+          const cl = state.claims.find(x => x.id === rejectBtn.dataset.rejectClaim);
+          if (cl) { cl.status = 'rejected'; persistWorkspace(); renderAll(); }
+          return;
+        }
+        const delClaim = e.target.closest('[data-delete-claim]');
+        if (delClaim && isAdmin()) {
+          state.claims = state.claims.filter(x => x.id !== delClaim.dataset.deleteClaim);
+          persistWorkspace(); renderAll(); return;
+        }
+        const editBg = e.target.closest('[data-edit-budget]');
+        if (editBg && isAdmin()) {
+          const bg = state.budgets.find(x => x.id === editBg.dataset.editBudget);
+          if (bg) openBudgetModal(bg);
+          return;
+        }
+        const delBg = e.target.closest('[data-delete-budget]');
+        if (delBg && isAdmin()) {
+          const id = delBg.dataset.deleteBudget;
+          askConfirm(t('dyn_delete') + '?', t('nav_budget'), () => {
+            state.budgets = state.budgets.filter(x => x.id !== id);
+            state.transactions.forEach(tx => { if (tx.programId === id) tx.programId = ''; });
+            persistWorkspace(); renderAll();
+          });
+          return;
+        }
+        const toggleAdmin = e.target.closest('[data-toggle-admin]');
+        if (toggleAdmin && isAdmin()) {
+          const m = state.members.find(x => x.id === toggleAdmin.dataset.toggleAdmin);
+          if (!m) return;
+          if (m.role === 'admin' && state.members.filter(x => x.role === 'admin').length <= 1) return;
+          m.role = m.role === 'admin' ? 'exco' : 'admin';
+          persistWorkspace(); renderAll(); return;
+        }
+        const delMember = e.target.closest('[data-delete-member]');
+        if (delMember && isAdmin()) {
+          const id = delMember.dataset.deleteMember;
+          askConfirm(t('dyn_delete') + '?', t('th_member_email'), () => {
+            state.members = state.members.filter(x => x.id !== id);
+            persistWorkspace(); renderAll();
+          });
+          return;
+        }
+      });
+
+      document.getElementById('btn-open-google-modal').addEventListener('click', logoutSession);
+      document.getElementById('btn-header-account').addEventListener('click', () => switchTab('profil'));
+      document.getElementById('btn-profile-switch-google').addEventListener('click', logoutSession);
+      document.getElementById('btn-logout-workspace').addEventListener('click', logoutSession);
+      document.getElementById('btn-profile-leave-ws').addEventListener('click', logoutSession);
+      document.getElementById('btn-sidebar-copy-code').addEventListener('click', () => state && copyText(state.joinCode));
+      document.getElementById('btn-akses-copy-code').addEventListener('click', () => state && copyText(state.joinCode));
+
+      document.getElementById('btn-quick-tx').addEventListener('click', () => openTxModal(null));
+      document.getElementById('btn-quick-claim').addEventListener('click', openClaimModal);
+      document.getElementById('btn-new-claim').addEventListener('click', openClaimModal);
+      document.getElementById('btn-new-budget').addEventListener('click', () => openBudgetModal(null));
+      document.getElementById('btn-new-member').addEventListener('click', openMemberModal);
+      document.getElementById('tx-type-in').addEventListener('click', () => setTxModalType('in'));
+      document.getElementById('tx-type-out').addEventListener('click', () => setTxModalType('out'));
+
+      document.getElementById('form-add-portfolio').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!isAdmin()) return;
+        const input = document.getElementById('input-new-portfolio');
+        const val = input.value.trim();
+        if (!val || state.portfolios.includes(val)) return;
+        state.portfolios.push(val);
+        input.value = '';
+        persistWorkspace(); renderAll(); showToast(val);
+      });
+
+      document.getElementById('form-member').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('member-name').value.trim();
+        const email = document.getElementById('member-email').value.trim();
+        const portfolio = document.getElementById('member-portfolio').value;
+        const role = document.getElementById('member-role').value;
+        if (!name || !email) return;
+        state.members.push({ id: 'usr-' + Date.now(), name, email, portfolio, role });
+        persistWorkspace(); closeModal('modal-member'); renderAll(); showToast(name);
+      });
+
+      document.getElementById('form-profile').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const user = getCurrentUser();
+        user.name = document.getElementById('profile-input-name').value.trim() || user.name;
+        user.portfolio = document.getElementById('profile-input-portfolio').value;
+        persistWorkspace(); renderAll(); showToast(t('btn_save_profile'));
+      });
+
+      document.getElementById('toggle-exco-transparency').addEventListener('change', (e) => {
+        if (!isAdmin()) return;
+        state.settings.excoCanViewFullFinance = e.target.checked;
+        persistWorkspace(); renderAll();
+      });
+
+      document.getElementById('form-settings').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!isAdmin()) return;
+        state.settings.orgName = document.getElementById('setting-org-name').value.trim() || 'Persatuan';
+        state.settings.session = document.getElementById('setting-session').value.trim() || '2026/2027';
+        const pinVal = document.getElementById('setting-admin-pin').value.trim();
+        if (pinVal) state.settings.adminPin = pinVal;
+        persistWorkspace(); renderAll(); showToast(t('btn_save_settings'));
+      });
+
+      document.getElementById('form-tx').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('tx-id').value;
+        const payload = {
+          id: id || 'tx-' + Date.now(),
+          type: document.getElementById('tx-type').value,
+          amount: parseFloat(document.getElementById('tx-amount').value) || 0,
+          date: document.getElementById('tx-date').value,
+          category: document.getElementById('tx-category').value,
+          fund: document.getElementById('tx-fund').value,
+          account: document.getElementById('tx-account').value,
+          programId: document.getElementById('tx-program').value,
+          desc: document.getElementById('tx-desc').value.trim(),
+          ref: document.getElementById('tx-ref').value.trim(),
+          hasReceipt: document.getElementById('tx-has-receipt').checked
+        };
+        if (payload.amount <= 0) return;
+        if (id) {
+          const idx = state.transactions.findIndex(x => x.id === id);
+          if (idx !== -1) state.transactions[idx] = payload;
+        } else {
+          state.transactions.unshift(payload);
+        }
+        persistWorkspace(); closeModal('modal-tx'); renderAll(); showToast(t('btn_save_tx'));
+      });
+
+      document.getElementById('form-claim').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amt = parseFloat(document.getElementById('claim-amount').value) || 0;
+        if (amt <= 0) return;
+        const progId = document.getElementById('claim-program').value;
+        state.claims.unshift({
+          id: 'cl-' + Date.now(),
+          kind: document.getElementById('claim-kind').value,
+          fund: document.getElementById('claim-fund').value,
+          requester: document.getElementById('claim-requester').value.trim(),
+          portfolio: progId ? getProgramName(progId) : getCurrentUser().portfolio,
+          amount: amt,
+          date: document.getElementById('claim-date').value,
+          category: document.getElementById('claim-category').value,
+          programId: progId,
+          desc: document.getElementById('claim-desc').value.trim(),
+          ref: document.getElementById('claim-ref').value.trim(),
+          status: 'pending'
+        });
+        persistWorkspace(); closeModal('modal-claim'); claimFilter = 'pending'; switchTab('tuntutan'); renderAll(); showToast(t('btn_submit_claim'));
+      });
+
+      document.getElementById('btn-confirm-approve-claim').addEventListener('click', () => {
+        const cl = state.claims.find(x => x.id === pendingApproveClaimId);
+        if (!cl) return;
+        const acc = document.getElementById('approve-claim-account').value;
+        const fundChoice = document.getElementById('approve-claim-fund').value;
+        cl.status = 'approved';
+        cl.fund = fundChoice;
+        cl.paidAccount = acc;
+        state.transactions.unshift({
+          id: 'tx-cl-' + Date.now(),
+          date: new Date().toISOString().slice(0, 10),
+          type: 'out',
+          fund: fundChoice,
+          amount: Number(cl.amount),
+          category: cl.category,
+          account: acc,
+          programId: cl.programId || '',
+          desc: (cl.kind === 'advance' ? 'Advance: ' : 'Claim: ') + cl.desc + ' (' + cl.requester + ')',
+          ref: cl.ref || 'CLM-' + cl.id.slice(-4),
+          hasReceipt: cl.kind === 'reimbursement' && Boolean(cl.ref)
+        });
+        pendingApproveClaimId = null;
+        persistWorkspace(); closeModal('modal-approve-claim'); renderAll(); showToast(t('dyn_status_approved'));
+      });
+
+      document.getElementById('form-budget').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('budget-id').value;
+        const payload = {
+          id: id || 'bg-' + Date.now(),
+          name: document.getElementById('budget-name').value.trim(),
+          limit: parseFloat(document.getElementById('budget-limit').value) || 0,
+          pic: document.getElementById('budget-pic').value.trim()
+        };
+        if (id) {
+          const idx = state.budgets.findIndex(x => x.id === id);
+          if (idx !== -1) state.budgets[idx] = payload;
+        } else {
+          state.budgets.push(payload);
+        }
+        persistWorkspace(); closeModal('modal-budget'); renderAll(); showToast(t('btn_save'));
+      });
+
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        closeModal('modal-confirm');
+        if (typeof confirmCallback === 'function') { const fn = confirmCallback; confirmCallback = null; fn(); }
+      });
+
+      ['filter-search', 'filter-type', 'filter-account', 'filter-receipt'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => { renderTransactions(); if (window.lucide) lucide.createIcons(); });
+      });
+      document.getElementById('btn-reset-filters').addEventListener('click', () => {
+        document.getElementById('filter-search').value = '';
+        document.getElementById('filter-type').value = 'all';
+        document.getElementById('filter-account').value = 'all';
+        document.getElementById('filter-receipt').value = 'all';
+        renderTransactions(); if (window.lucide) lucide.createIcons();
+      });
+
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+      document.getElementById('btn-print-report').addEventListener('click', () => window.print());
+
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (parsed && Array.isArray(parsed.transactions)) {
+              parsed.joinCode = state.joinCode;
+              state = parsed;
+              persistWorkspace(); renderAll(); showToast('JSON imported');
+            }
+          } catch (err) {}
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        askConfirm(t('btn_clear_tx'), 'RM 0.00', () => {
+          state.transactions = [];
+          state.claims = [];
+          persistWorkspace(); renderAll();
+        });
+      });
+
+      // ==================== BOOTSTRAP ====================
+      (async function init() {
+        if (session && session.joinCode) {
+          let ws = null;
+          if (db) {
+            try {
+              const snap = await db.collection('workspaces').doc(session.joinCode).get();
+              if (snap.exists) ws = snap.data();
+            } catch (e) {}
+          }
+          if (!ws) ws = loadLocalWorkspace(session.joinCode);
+          if (ws) { enterWorkspace(ws, session.userId); return; }
+        }
+        showOnboarding();
+      })();
+    })();
+  </script>
+</body>
+</html>
